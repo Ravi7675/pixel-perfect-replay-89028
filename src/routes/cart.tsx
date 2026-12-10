@@ -1,3 +1,4 @@
+import { FoodImage } from "@/components/FoodImage";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Tag, X } from "lucide-react";
@@ -37,7 +38,7 @@ function CartPage() {
   if (!cart) {
     return (
       <div className="flex flex-col items-center px-6 pt-24 text-center">
-        <div className="text-6xl" aria-hidden>🍱</div>
+        <FoodImage src={null} alt="Home-style tiffin dishes" className="h-44 w-full max-w-xs rounded-2xl" />
         <h1 className="mt-4 text-xl font-bold">Your cart is empty</h1>
         <p className="mt-1 text-sm text-muted-foreground">Add tasty tiffins from a kitchen near you.</p>
         <Button asChild className="mt-6"><Link to="/">Browse kitchens</Link></Button>

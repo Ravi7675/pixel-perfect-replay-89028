@@ -1,3 +1,4 @@
+import { FoodImage } from "@/components/FoodImage";
 import { createFileRoute, Link, notFound, type ErrorComponentProps } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -57,6 +58,7 @@ function KitchenPage() {
 
   return (
     <div>
+      <FoodImage src={k.image_url} alt={`Food from ${k.name}`} className="h-44 w-full" />
       <div className="bg-accent px-4 pb-5 pt-3">
         <Link to="/" className="inline-flex items-center gap-1 text-sm font-medium"><ArrowLeft className="h-4 w-4" /> Back</Link>
         <div className="mt-3 flex items-start justify-between gap-3">
@@ -65,7 +67,6 @@ function KitchenPage() {
             <p className="text-sm text-muted-foreground">{k.cuisine} · {k.area}</p>
             <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground"><Clock className="h-3 w-3" /> {k.prep_time_mins} mins</p>
           </div>
-          <div className="shrink-0 text-5xl" aria-hidden>{k.emoji}</div>
         </div>
         <div className="mt-3 flex items-center gap-2">
           <span className="flex items-center gap-0.5 rounded-md bg-success px-1.5 py-0.5 text-xs font-bold text-primary-foreground">
@@ -96,7 +97,9 @@ function KitchenPage() {
                 <p className="mt-1 text-xs text-muted-foreground">{d.description}</p>
                 {!d.in_stock && <p className="mt-1 text-xs font-semibold text-destructive">Out of stock</p>}
               </div>
-              <div className="self-center">
+              <div className="flex w-28 flex-col items-center">
+                <FoodImage src={d.image_url} alt={d.name} className="h-24 w-28 rounded-xl" />
+                <div className="-mt-4">
                 {inCart ? (
                   <div className="flex items-center rounded-lg border border-primary bg-card font-bold text-primary">
                     <button className="px-3 py-1.5" aria-label={`Remove one ${d.name}`} onClick={() => setQty(d.id, inCart.qty - 1)}>−</button>
@@ -108,6 +111,7 @@ function KitchenPage() {
                     ADD +
                   </Button>
                 )}
+                </div>
               </div>
             </li>
           );

@@ -6,6 +6,7 @@ import { lovable } from "@/integrations/lovable/index";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { normalizeIndianMobile, phoneToAuthEmail } from "@/lib/phoneAuth";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -29,6 +30,7 @@ function GoogleLogo() {
 
 function AuthPage() {
   const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [method, setMethod] = useState<"email" | "phone">("email");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
@@ -39,24 +41,27 @@ function AuthPage() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    let loginEmail = email.trim();
+    let mobile: string | null = null;
+    if (method === "phone") {
+      mobile = normalizeIndianMobile(phone);
+      if (!mobile) return void toast.error("Enter a valid 10-digit mobile number");
+      loginEmail = phoneToAuthEmail(mobile);
+    }
     setBusy(true);
     if (mode === "signup") {
-      if (!/^[6-9]\d{9}$/.test(phone.replace(/\D/g, "").slice(-10))) {
-        toast.error("Enter a valid 10-digit mobile number");
-        setBusy(false);
-        return;
-      }
-      const { error } = await supabase.auth.signUp({
-        email, password,
-        options: { emailRedirectTo: window.location.origin, data: { full_name: name, phone: "+91" + phone.replace(/\D/g, "").slice(-10) } },
+      const { data, error } = await supabase.auth.signUp({
+        email: loginEmail, password,
+        options: { emailRedirectTo: window.location.origin, data: { full_name: name, ...(mobile ? { phone: "+91" + mobile } : {}) } },
       });
       setBusy(false);
-      if (error) return void toast.error(error.message);
-      setSent(true);
+      if (error) return void toast.error(error.message.replace(/email/gi, method === "phone" ? "mobile number" : "email"));
+      if (data.session) navigate({ to: "/account" });
+      else setSent(true);
     } else {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      const { error } = await supabase.auth.signInWithPassword({ email: loginEmail, password });
       setBusy(false);
-      if (error) return void toast.error(error.message);
+      if (error) return void toast.error(method === "phone" ? "Wrong mobile number or password" : error.message);
       navigate({ to: "/account" });
     }
   };
@@ -83,13 +88,28 @@ function AuthPage() {
       <p className="text-3xl font-extrabold text-primary">TiffinBlend</p>
       <h1 className="mt-2 text-xl font-bold">{mode === "signin" ? "Welcome back" : "Create your account"}</h1>
       <form onSubmit={submit} className="mt-6 space-y-4">
+        <div role="tablist" aria-label="Sign in with" className="grid grid-cols-2 rounded-xl bg-muted p-1 text-sm font-semibold">
+          {(["email", "phone"] as const).map((m) => (
+            <button key={m} type="button" role="tab" aria-selected={method === m} onClick={() => setMethod(m)}
+              className={`rounded-lg py-2 transition ${method === m ? "bg-card text-primary shadow-sm" : "text-muted-foreground"}`}>
+              {m === "email" ? "Email" : "Mobile Number"}
+            </button>
+          ))}
+        </div>
         {mode === "signup" && (
-          <>
-            <div><Label htmlFor="name">Full name</Label><Input id="name" required value={name} onChange={(e) => setName(e.target.value)} /></div>
-            <div><Label htmlFor="phone">Mobile number</Label><Input id="phone" type="tel" required placeholder="98450 12345" value={phone} onChange={(e) => setPhone(e.target.value)} /></div>
-          </>
+          <div><Label htmlFor="name">Full name</Label><Input id="name" required value={name} onChange={(e) => setName(e.target.value)} /></div>
         )}
-        <div><Label htmlFor="email">Email</Label><Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+        {method === "email" ? (
+          <div><Label htmlFor="email">Email</Label><Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+        ) : (
+          <div>
+            <Label htmlFor="phone">Mobile number</Label>
+            <div className="flex items-center gap-2">
+              <span className="flex h-9 items-center rounded-md border bg-muted px-3 text-sm font-semibold">+91</span>
+              <Input id="phone" type="tel" inputMode="numeric" maxLength={10} required placeholder="98450 12345" value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))} />
+            </div>
+          </div>
+        )}
         <div><Label htmlFor="password">Password</Label><Input id="password" type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} /></div>
         <Button type="submit" className="h-11 w-full font-bold" disabled={busy}>{mode === "signin" ? "Sign in" : "Sign up"}</Button>
       </form>

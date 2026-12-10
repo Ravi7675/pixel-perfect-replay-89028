@@ -14,7 +14,7 @@ function Orders() {
   const q = useQuery({
     queryKey: ["my-orders", user.id],
     queryFn: async () => {
-      const { data, error } = await supabase.from("orders").select("*, kitchens(name, emoji)").eq("user_id", user.id).order("created_at", { ascending: false });
+      const { data, error } = await supabase.from("orders").select("*, kitchens(name)").eq("user_id", user.id).order("created_at", { ascending: false });
       if (error) throw error;
       return data;
     },
@@ -29,7 +29,7 @@ function Orders() {
         return (
           <Link key={o.id} to="/orders/$id" params={{ id: o.id }} className="block rounded-2xl border bg-card p-4">
             <div className="flex items-center justify-between gap-2">
-              <p className="truncate font-bold">{o.kitchens?.emoji} {o.kitchens?.name}</p>
+              <p className="truncate font-bold">{o.kitchens?.name}</p>
               <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground">{o.status}</span>
             </div>
             <p className="mt-1 truncate text-xs text-muted-foreground">{items.map((i) => `${i.qty}× ${i.name}`).join(", ")}</p>

@@ -7,6 +7,8 @@ import { useRoles } from "@/lib/auth";
 import { inr } from "@/lib/pricing";
 import type { OrderItem } from "@/lib/constants";
 import { VegMark } from "@/components/VegMark";
+import { FoodImage } from "@/components/FoodImage";
+import { uploadDishPhoto } from "@/lib/dishPhotos";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -60,7 +62,8 @@ function KitchenPartner() {
       return data;
     },
   });
-  const [nd, setNd] = useState({ name: "", description: "", price: "", veg: true });
+  const [nd, setNd] = useState({ name: "", description: "", price: "", veg: true, image: "" });
+  const [uploading, setUploading] = useState<string | null>(null);
 
   if (kitchens.isLoading || !roles.isFetched) return <p className="p-6 text-sm text-muted-foreground">Loading…</p>;
   if (!kitchens.data?.length) {
@@ -85,7 +88,7 @@ function KitchenPartner() {
     if (error) return void toast.error(error.message);
     qc.invalidateQueries({ queryKey: ["kitchen-orders", sel] });
   };
-  const updateDish = async (id: string, patch: { in_stock?: boolean; price?: number }) => {
+  const updateDish = async (id: string, patch: { in_stock?: boolean; price?: number; image_url?: string | null }) => {
     const { error } = await supabase.from("dishes").update(patch).eq("id", id);
     if (error) return void toast.error(error.message);
     qc.invalidateQueries({ queryKey: ["kitchen-dishes", sel] });
@@ -94,10 +97,19 @@ function KitchenPartner() {
     e.preventDefault();
     const price = parseInt(nd.price, 10);
     if (!sel || !price || price < 1) return void toast.error("Enter a valid price");
-    const { error } = await supabase.from("dishes").insert({ kitchen_id: sel, name: nd.name, description: nd.description, price, is_veg: nd.veg });
+    const { error } = await supabase.from("dishes").insert({ kitchen_id: sel, name: nd.name, description: nd.description, price, is_veg: nd.veg, image_url: nd.image.trim() || null });
     if (error) return void toast.error(error.message);
-    setNd({ name: "", description: "", price: "", veg: true });
+    setNd({ name: "", description: "", price: "", veg: true, image: "" });
     qc.invalidateQueries({ queryKey: ["kitchen-dishes", sel] });
+  };
+
+  const upload = async (file: File | undefined, target: string, onDone: (url: string) => void) => {
+    if (!file || !user) return;
+    if (!file.type.startsWith("image/")) return void toast.error("Please choose a photo");
+    setUploading(target);
+    try { onDone(await uploadDishPhoto(user.id, file)); toast.success("Photo uploaded"); }
+    catch { toast.error("Photo upload failed"); }
+    finally { setUploading(null); }
   };
 
   const delivered = orders.data?.filter((o) => o.status === "Delivered") ?? [];
@@ -140,16 +152,35 @@ function KitchenPartner() {
         </TabsContent>
         <TabsContent value="menu" className="space-y-3">
           {dishes.data?.map((d) => (
-            <div key={d.id} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 rounded-xl border bg-card p-3">
+            <div key={d.id} className="space-y-2 rounded-xl border bg-card p-3">
+            <div className="grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-2">
+              <FoodImage src={d.image_url} alt={d.name} className="h-12 w-12 rounded-lg" />
               <div className="flex min-w-0 items-center gap-2"><VegMark veg={d.is_veg} /><span className="truncate text-sm font-semibold">{d.name}</span></div>
               <Input aria-label={`Price of ${d.name}`} type="number" defaultValue={d.price} className="h-8 w-20" onBlur={(e) => { const p = parseInt(e.target.value, 10); if (p > 0 && p !== d.price) updateDish(d.id, { price: p }); }} />
               <Switch checked={d.in_stock} onCheckedChange={(v) => updateDish(d.id, { in_stock: v })} aria-label={`${d.name} in stock`} />
             </div>
+            <div className="flex gap-2">
+              <Input key={d.image_url ?? ""} aria-label={`Photo link for ${d.name}`} placeholder="Paste photo link" defaultValue={d.image_url ?? ""} className="h-8 text-xs" onBlur={(e) => { const v = e.target.value.trim() || null; if (v !== d.image_url) updateDish(d.id, { image_url: v }); }} />
+              <label className="flex h-8 shrink-0 cursor-pointer items-center rounded-md border px-3 text-xs font-semibold">
+                {uploading === d.id ? "Uploading…" : "Upload"}
+                <input type="file" accept="image/*" className="sr-only" onChange={(e) => upload(e.target.files?.[0], d.id, (url) => updateDish(d.id, { image_url: url }))} />
+              </label>
+            </div>
+            </div>
           ))}
           <form onSubmit={addDish} className="space-y-2 rounded-2xl border bg-card p-4">
-            <p className="font-bold">Add Dish</p>
+            <p className="font-bold">Add / Edit Dish</p>
             <Input placeholder="Dish name" aria-label="Dish name" required value={nd.name} onChange={(e) => setNd({ ...nd, name: e.target.value })} />
             <Input placeholder="Short description" aria-label="Description" value={nd.description} onChange={(e) => setNd({ ...nd, description: e.target.value })} />
+            <div className="flex items-center gap-2">
+              <FoodImage src={nd.image || null} alt="New dish photo preview" className="h-10 w-10 shrink-0 rounded-md" />
+              <Input placeholder="Photo link (optional)" aria-label="Photo link" value={nd.image} onChange={(e) => setNd({ ...nd, image: e.target.value })} />
+              <label className="flex h-9 shrink-0 cursor-pointer items-center rounded-md border px-3 text-xs font-semibold">
+                {uploading === "new" ? "Uploading…" : "Upload"}
+                <input type="file" accept="image/*" className="sr-only" onChange={(e) => upload(e.target.files?.[0], "new", (url) => setNd((n) => ({ ...n, image: url })))} />
+              </label>
+            </div>
+            <p className="text-xs text-muted-foreground">No photo? We'll show a standard food picture.</p>
             <div className="flex gap-2">
               <Input placeholder="Price ₹" aria-label="Price" type="number" required value={nd.price} onChange={(e) => setNd({ ...nd, price: e.target.value })} />
               <select aria-label="Veg or non-veg" value={nd.veg ? "veg" : "nonveg"} onChange={(e) => setNd({ ...nd, veg: e.target.value === "veg" })} className="h-10 rounded-md border bg-background px-2 text-sm"><option value="veg">Veg</option><option value="nonveg">Non-Veg</option></select>

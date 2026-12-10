@@ -6,6 +6,7 @@ import { AREAS } from "@/lib/constants";
 import { kitchensQuery } from "@/lib/queries";
 import { inr } from "@/lib/pricing";
 import { VegMark } from "@/components/VegMark";
+import { FoodImage } from "@/components/FoodImage";
 
 const search = z.object({
   area: z.string().optional(),
@@ -121,8 +122,8 @@ function Home() {
             params={{ id: k.id }}
             className="block overflow-hidden rounded-2xl border bg-card shadow-sm transition active:scale-[0.99]"
           >
-            <div className="relative flex h-28 items-center justify-center bg-accent text-6xl">
-              <span aria-hidden>{k.emoji}</span>
+            <div className="relative h-40 bg-accent">
+              <FoodImage src={k.image_url} alt={`Food from ${k.name}`} className="h-full w-full" />
               <span className={`absolute left-3 top-3 rounded-md px-2 py-0.5 text-[11px] font-bold ${k.is_open ? "bg-success text-primary-foreground" : "bg-foreground/80 text-background"}`}>
                 {k.is_open ? "OPEN" : "CLOSED"}
               </span>

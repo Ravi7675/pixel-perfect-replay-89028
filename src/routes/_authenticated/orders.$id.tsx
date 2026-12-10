@@ -23,7 +23,7 @@ function Track() {
     queryKey: ["order", id],
     refetchInterval: 5000,
     queryFn: async () => {
-      const { data, error } = await supabase.from("orders").select("*, kitchens(name, phone, emoji)").eq("id", id).maybeSingle();
+      const { data, error } = await supabase.from("orders").select("*, kitchens(name, phone)").eq("id", id).maybeSingle();
       if (error) throw error;
       return data;
     },
@@ -56,7 +56,7 @@ function Track() {
     <div className="space-y-4 p-4">
       <div>
         <p className="text-xs text-muted-foreground">Order #{o.id.slice(0, 8).toUpperCase()}</p>
-        <h1 className="text-xl font-extrabold">{o.kitchens?.emoji} {o.kitchens?.name}</h1>
+        <h1 className="text-xl font-extrabold">{o.kitchens?.name}</h1>
       </div>
 
       <section className="rounded-2xl border bg-card p-4">

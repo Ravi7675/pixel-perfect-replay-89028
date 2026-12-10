@@ -19,6 +19,7 @@ export type Database = {
           created_at: string
           description: string
           id: string
+          image_url: string | null
           in_stock: boolean
           is_veg: boolean
           kitchen_id: string
@@ -30,6 +31,7 @@ export type Database = {
           created_at?: string
           description?: string
           id?: string
+          image_url?: string | null
           in_stock?: boolean
           is_veg?: boolean
           kitchen_id: string
@@ -40,6 +42,7 @@ export type Database = {
           created_at?: string
           description?: string
           id?: string
+          image_url?: string | null
           in_stock?: boolean
           is_veg?: boolean
           kitchen_id?: string
@@ -95,6 +98,7 @@ export type Database = {
           emoji: string
           fssai_number: string
           id: string
+          image_url: string | null
           is_open: boolean
           is_pure_veg: boolean
           menu_details: string
@@ -113,6 +117,7 @@ export type Database = {
           emoji?: string
           fssai_number?: string
           id?: string
+          image_url?: string | null
           is_open?: boolean
           is_pure_veg?: boolean
           menu_details?: string
@@ -130,6 +135,7 @@ export type Database = {
           emoji?: string
           fssai_number?: string
           id?: string
+          image_url?: string | null
           is_open?: boolean
           is_pure_veg?: boolean
           menu_details?: string
