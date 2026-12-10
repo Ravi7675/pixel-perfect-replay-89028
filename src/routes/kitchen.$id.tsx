@@ -30,7 +30,7 @@ export const Route = createFileRoute("/kitchen/$id")({
           { property: "og:type", content: "website" },
           { name: "twitter:card", content: "summary_large_image" },
         ]
-      : [{ title: "Kitchen — TiffinBlend" }, { name: "robots", content: "noindex" }],
+      : [{ title: "Kitchen — TiffinBlend" }, { name: "description", content: "Explore home-style kitchen menus on TiffinBlend." }, { property: "og:title", content: "Kitchen — TiffinBlend" }, { property: "og:description", content: "Explore home-style kitchen menus on TiffinBlend." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }],
   }),
   component: KitchenPage,
   notFoundComponent: () => (
