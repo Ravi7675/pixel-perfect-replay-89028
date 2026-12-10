@@ -50,7 +50,7 @@ function Delivery() {
         <div key={o.id} className="space-y-2 rounded-2xl border bg-card p-4 text-sm">
           <div className="flex justify-between"><span className="font-bold">#{o.id.slice(0, 8).toUpperCase()}</span><span className="text-xs text-muted-foreground">from {o.kitchens?.name}</span></div>
           <p className="font-semibold">{o.customer_name}</p>
-          <ScheduledBadge date={o.scheduled_date} slot={o.meal_slot} />
+          <ScheduledBadge date={o.scheduled_date} slot={o.meal_slot} time={o.scheduled_time} />
           {o.gate_drop && <p className="rounded-md bg-accent p-2 text-xs font-semibold">Gate Drop: {GATE_DROP_NOTE}</p>}
           <p className="flex gap-1 text-muted-foreground"><MapPin className="h-4 w-4 shrink-0" /> {o.delivery_address}</p>
           {o.delivery_instructions && <p className="rounded-md bg-muted p-2 text-xs">📝 {o.delivery_instructions}</p>}

@@ -156,6 +156,7 @@ export type Database = {
           created_at: string
           customer_name: string
           customer_phone: string
+          delivered_at: string | null
           delivery_address: string
           delivery_fee: number
           delivery_instructions: string
@@ -167,11 +168,15 @@ export type Database = {
           items: NonNullable<Json>
           kitchen_id: string
           meal_slot: string | null
+          out_for_delivery_at: string | null
           payment_method: string
           payment_status: string
           platform_fee: number
+          prep_time_mins: number
+          preparing_at: string | null
           rating: number | null
           scheduled_date: string | null
+          scheduled_time: string | null
           status: string
           user_id: string
         }
@@ -183,6 +188,7 @@ export type Database = {
           created_at?: string
           customer_name?: string
           customer_phone?: string
+          delivered_at?: string | null
           delivery_address: string
           delivery_fee: number
           delivery_instructions?: string
@@ -194,11 +200,15 @@ export type Database = {
           items: NonNullable<Json>
           kitchen_id: string
           meal_slot?: string | null
+          out_for_delivery_at?: string | null
           payment_method: string
           payment_status?: string
           platform_fee: number
+          prep_time_mins?: number
+          preparing_at?: string | null
           rating?: number | null
           scheduled_date?: string | null
+          scheduled_time?: string | null
           status?: string
           user_id: string
         }
@@ -209,6 +219,7 @@ export type Database = {
           created_at?: string
           customer_name?: string
           customer_phone?: string
+          delivered_at?: string | null
           delivery_address?: string
           delivery_fee?: number
           delivery_instructions?: string
@@ -220,11 +231,15 @@ export type Database = {
           items?: NonNullable<Json>
           kitchen_id?: string
           meal_slot?: string | null
+          out_for_delivery_at?: string | null
           payment_method?: string
           payment_status?: string
           platform_fee?: number
+          prep_time_mins?: number
+          preparing_at?: string | null
           rating?: number | null
           scheduled_date?: string | null
+          scheduled_time?: string | null
           status?: string
           user_id?: string
         }
@@ -320,12 +335,31 @@ export type Database = {
         }
         Returns: string
       }
+      place_order_v3: {
+        Args: {
+          _cooking: string
+          _coupon: string
+          _delivery_instr: string
+          _doorstep_id: string
+          _gate_drop?: boolean
+          _items: Json
+          _kitchen_id: string
+          _payment_method: string
+          _scheduled_date?: string
+          _scheduled_time?: string
+        }
+        Returns: string
+      }
       rate_order: {
         Args: { _order_id: string; _rating: number }
         Returns: undefined
       }
       update_order_status: {
         Args: { _order_id: string; _status: string }
+        Returns: undefined
+      }
+      update_order_status_v2: {
+        Args: { _order_id: string; _prep_time_mins?: number; _status: string }
         Returns: undefined
       }
     }

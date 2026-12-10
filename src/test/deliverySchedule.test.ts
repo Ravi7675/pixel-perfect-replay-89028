@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MEAL_SLOTS, paymentForSchedule, scheduleDate, slotAvailable } from "@/lib/deliverySchedule";
+import { DELIVERY_TIMES, timeAvailable, paymentForSchedule, scheduleDate } from "@/lib/deliverySchedule";
 import { appendPreference, HOMESTYLE_PREFERENCES, GATE_DROP_NOTE } from "@/lib/orderPreferences";
 
 describe("delivery schedules", () => {
@@ -12,12 +12,22 @@ describe("delivery schedules", () => {
     expect(paymentForSchedule(true, "cod")).toBe("razorpay");
     expect(paymentForSchedule(false, "cod")).toBe("cod");
   });
-  it("uses the three exact meal windows", () => {
-    expect(MEAL_SLOTS.map((m) => m.label)).toEqual(["Breakfast: 8:00–9:00 AM", "Lunch: 12:30–1:30 PM", "Dinner: 7:30–8:30 PM"]);
+  it("offers 15-minute times from 7 AM through 11 PM", () => {
+    expect(DELIVERY_TIMES).toHaveLength(65);
+    expect(DELIVERY_TIMES[0]).toBe("07:00");
+    expect(DELIVERY_TIMES[1]).toBe("07:15");
+    expect(DELIVERY_TIMES.at(-1)).toBe("23:00");
   });
-  it("does not accept an elapsed meal slot", () => {
-    expect(slotAvailable("2026-12-10", "breakfast", now)).toBe(false);
-    expect(slotAvailable("2026-12-10", "lunch", now)).toBe(true);
+  it("requires today's times to be at least 45 minutes ahead", () => {
+    expect(timeAvailable("2026-12-10", "10:00", now)).toBe(false);
+    expect(timeAvailable("2026-12-10", "10:15", now)).toBe(true);
+  });
+  it("accepts tomorrow only within the allowed range and interval", () => {
+    expect(timeAvailable("2026-12-11", "07:00", now)).toBe(true);
+    expect(timeAvailable("2026-12-11", "06:45", now)).toBe(false);
+    expect(timeAvailable("2026-12-11", "23:15", now)).toBe(false);
+    expect(timeAvailable("2026-12-11", "13:10", now)).toBe(false);
+    expect(timeAvailable("2026-12-12", "13:15", now)).toBe(false);
   });
 });
 describe("homestyle preferences", () => {

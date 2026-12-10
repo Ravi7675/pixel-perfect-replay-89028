@@ -5,6 +5,22 @@ export const MEAL_SLOTS = [
 ] as const;
 export type MealSlot = (typeof MEAL_SLOTS)[number]["id"];
 export type PaymentMethod = "cod" | "razorpay";
+export const DELIVERY_TIMES = Array.from({ length: 65 }, (_, i) => {
+  const minutes = 420 + i * 15;
+  return `${Math.floor(minutes / 60).toString().padStart(2, "0")}:${(minutes % 60).toString().padStart(2, "0")}`;
+});
+export function timeAvailable(date: string, time: string, now: Date): boolean {
+  return DELIVERY_TIMES.includes(time) && [scheduleDate("today", now), scheduleDate("tomorrow", now)].includes(date) && new Date(`${date}T${time}:00+05:30`).getTime() >= now.getTime() + 45 * 60000;
+}
+export function formatDeliveryTime(time: string): string {
+  const [hours, minutes] = time.split(":");
+  const hour = Number(hours);
+  return `${hour % 12 || 12}:${minutes ?? "00"} ${hour >= 12 ? "PM" : "AM"}`;
+}
+export function scheduleSummary(date: string, time: string, now: Date): string {
+  const day = date === scheduleDate("today", now) ? "Today" : date === scheduleDate("tomorrow", now) ? "Tomorrow" : formatScheduleDate(date);
+  return `Scheduled: ${day} at ${formatDeliveryTime(time)}`;
+}
 export function indiaDate(now: Date): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
 }

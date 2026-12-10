@@ -24,7 +24,7 @@ export function computeBill(itemTotal: number, coupon: string | null, couponUses
   if (coupon) {
     if (coupon.toUpperCase() !== COUPON_CODE) couponError = "Invalid coupon";
     else if (itemTotal < COUPON_MIN) couponError = `Add ₹${COUPON_MIN - itemTotal} more to use ${COUPON_CODE}`;
-    else if (couponUsesLeft <= 0) couponError = `${COUPON_CODE} is valid only on your first 2 delivered orders`;
+    else if (couponUsesLeft <= 0) couponError = `${COUPON_CODE} is valid only on your first 2 orders`;
     else discount = Math.min(Math.floor(itemTotal * 0.5), COUPON_MAX);
   }
   const deliveryFee = itemTotal >= FREE_DELIVERY_MIN ? 0 : DELIVERY_FEE;

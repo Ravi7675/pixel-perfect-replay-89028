@@ -32,5 +32,6 @@ use the editor.
 - Persist checkout delivery choices and fee totals through the authenticated order RPC; price calculations in the browser are previews, not trusted totals.
 - Keep SMS demo verification isolated from real sessions and order creation; a public test code must never authenticate an existing phone account.
 - Read the public phone-provider flag through a server function before sending OTP; only missing SMS configuration may enable the isolated demonstration.
-- Use shared delivery schedule and preference helpers plus ScheduledBadge across customer and partner views to keep meal windows and gate-drop instructions consistent.
+- Use shared delivery schedule, order timing and preference helpers plus ScheduledBadge across customer and partner views so exact times, countdowns and gate-drop instructions stay consistent.
+- Enforce cancellation and coupon limits inside order RPCs, serialize status changes with row locks and coupon inserts per customer, and persist stage timestamps plus preparation estimates on orders to prevent races and keep tracking consistent.
 - Leave online checkout disabled until a payment connection and server-verified payment confirmation exist; never simulate a paid scheduled order.

@@ -34,7 +34,7 @@ function CartPage() {
   const uses = useCouponUses(user?.id);
   const navigate = useNavigate();
   const [code, setCode] = useState("");
-  const bill = computeBill(itemTotal, coupon, user ? (uses.data ?? 2) : 2);
+  const bill = computeBill(itemTotal, coupon, user ? (uses.data ?? 0) : 2);
 
   if (!cart) {
     return (
@@ -107,10 +107,10 @@ function CartPage() {
               <Input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Enter coupon code" aria-label="Coupon code" />
               <Button variant="outline" onClick={() => code.trim() && setCoupon(code.trim().toUpperCase())}>Apply</Button>
             </div>
-            <button onClick={() => setCoupon(COUPON_CODE)} className="mt-2 w-full rounded-lg border border-dashed border-primary px-3 py-2 text-left">
+            {(!user || (uses.data ?? 0) > 0) && <Button variant="outline" onClick={() => setCoupon(COUPON_CODE)} className="mt-2 h-auto w-full flex-col items-start whitespace-normal border-dashed px-3 py-2 text-left">
               <p className="text-sm font-bold text-primary">{COUPON_CODE}</p>
-              <p className="text-xs text-muted-foreground">Welcome offer: 50% off up to ₹60 on orders above ₹129. First 2 delivered orders.</p>
-            </button>
+              <p className="text-xs text-muted-foreground">Welcome offer: 50% off up to ₹60 on orders above ₹129. First 2 orders.</p>
+            </Button>}
           </>
         )}
       </div>

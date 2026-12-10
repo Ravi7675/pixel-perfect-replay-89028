@@ -21,8 +21,9 @@ describe("bill rules", () => {
     expect(b.discount).toBe(0);
     expect(b.couponError).not.toBeNull();
   });
-  it("TIFFIN50 only for first 2 delivered orders", () => {
+  it("TIFFIN50 rejects after two non-cancelled orders", () => {
     expect(computeBill(300, "TIFFIN50", 0).discount).toBe(0);
+    expect(computeBill(300, "TIFFIN50", 0).couponError).toBe("TIFFIN50 is valid only on your first 2 orders");
   });
   it("grand total adds it up", () => {
     expect(computeBill(200, "TIFFIN50", 2).grandTotal).toBe(200 - 60 + 30 + 10);

@@ -11,7 +11,7 @@ import { BillCard } from "@/components/BillCard";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
-import { MEAL_SLOTS, paymentForSchedule, scheduleDate, slotAvailable, type MealSlot } from "@/lib/deliverySchedule";
+import { DELIVERY_TIMES, formatDeliveryTime, paymentForSchedule, scheduleDate, timeAvailable, scheduleSummary } from "@/lib/deliverySchedule";
 import { GATE_DROP_NOTE } from "@/lib/orderPreferences";
 
 export const Route = createFileRoute("/_authenticated/checkout")({
@@ -30,7 +30,7 @@ function Checkout() {
   const [busy, setBusy] = useState(false);
   const [scheduled, setScheduled] = useState(false);
   const [day, setDay] = useState<"today" | "tomorrow">("today");
-  const [slot, setSlot] = useState<MealSlot>("lunch");
+  const [time, setTime] = useState("13:00");
   const [gateDrop, setGateDrop] = useState(false);
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
@@ -41,11 +41,11 @@ function Checkout() {
   const date = now ? scheduleDate(day, now) : "";
   useEffect(() => {
     if (!now || !scheduled) return;
-    const available = MEAL_SLOTS.filter((m) => slotAvailable(date, m.id, now));
+    const available = DELIVERY_TIMES.filter((t) => timeAvailable(date, t, now));
     const first = available[0];
     if (!first && day === "today") setDay("tomorrow");
-    else if (first && !available.some((m) => m.id === slot)) setSlot(first.id);
-  }, [now, scheduled, date, day, slot]);
+    else if (first && !available.includes(time)) setTime(first);
+  }, [now, scheduled, date, day, time]);
   const addresses = useQuery({
     queryKey: ["doorsteps", user.id],
     queryFn: async () => {
@@ -68,9 +68,11 @@ function Checkout() {
   const place = async () => {
     if (!doorstep) return void toast.error("Add a delivery address first");
     if (payment === "razorpay") return void toast.error("Online payments are not set up yet. Choose Deliver Now with Cash on Delivery.");
+    if (scheduled && (!now || !timeAvailable(date, time, now))) return void toast.error("Choose a time at least 45 minutes from now");
+    if (bill.couponError) return void toast.error(bill.couponError);
     setBusy(true);
     try {
-    const { data, error } = await supabase.rpc("place_order_v2", {
+    const { data, error } = await supabase.rpc("place_order_v3", {
       _kitchen_id: cart.kitchen_id,
       _items: cart.lines.map((l) => ({ dish_id: l.dish_id, qty: l.qty })),
       _coupon: coupon && !bill.couponError ? coupon : "",
@@ -79,7 +81,7 @@ function Checkout() {
       _delivery_instr: instr,
       _payment_method: payment,
       _gate_drop: gateDrop,
-      ...(scheduled ? { _scheduled_date: date, _meal_slot: slot } : {}),
+      ...(scheduled ? { _scheduled_date: date, _scheduled_time: time } : {}),
     });
     if (error) return void toast.error(error.message);
     clear();
@@ -131,10 +133,11 @@ function Checkout() {
             <Button variant={day === "today" ? "default" : "outline"} onClick={() => setDay("today")}>Today</Button>
             <Button variant={day === "tomorrow" ? "default" : "outline"} onClick={() => setDay("tomorrow")}>Tomorrow</Button>
           </div>
-          <label htmlFor="meal-slot" className="block text-sm font-semibold">Meal Slot</label>
-          <select id="meal-slot" value={slot} onChange={(e) => { const meal = MEAL_SLOTS.find((m) => m.id === e.target.value); if (meal) setSlot(meal.id); }} className="h-10 w-full rounded-md border bg-card px-2 text-sm">
-            {MEAL_SLOTS.map((meal) => <option key={meal.id} value={meal.id} disabled={!now || !slotAvailable(date, meal.id, now)}>{meal.label}</option>)}
+          <label htmlFor="delivery-time" className="block text-sm font-semibold">Delivery Time</label>
+          <select id="delivery-time" value={time} onChange={(e) => setTime(e.target.value)} className="h-10 w-full rounded-md border bg-card px-2 text-sm">
+            {DELIVERY_TIMES.map((t) => <option key={t} value={t} disabled={!now || !timeAvailable(date, t, now)}>{formatDeliveryTime(t)}</option>)}
           </select>
+          {now && <p className="text-sm font-semibold text-scheduled">{scheduleSummary(date, time, now)}</p>}
           <p className="text-xs text-muted-foreground">Online Payment required to confirm scheduled meal slots</p>
         </div>}
       </section>
@@ -159,7 +162,7 @@ function Checkout() {
       <BillCard bill={bill} />
       {coupon && bill.couponError && <p className="text-xs text-destructive">Coupon not applied: {bill.couponError}</p>}
 
-      <Button className="h-12 w-full text-base font-bold" disabled={busy || payment === "razorpay" || !doorstep} onClick={place}>
+      <Button className="h-12 w-full text-base font-bold" disabled={busy || payment === "razorpay" || !doorstep || !!bill.couponError} onClick={place}>
         {payment === "razorpay" ? "Online payments not set up yet" : busy ? "Placing order…" : `Place Order · ${inr(bill.grandTotal)}`}
       </Button>
     </div>

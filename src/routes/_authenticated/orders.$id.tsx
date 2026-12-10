@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { toast } from "sonner";
 import { Check, Phone, Star, RotateCcw } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -9,6 +10,7 @@ import { ORDER_STEPS, type OrderItem } from "@/lib/constants";
 import { VegMark } from "@/components/VegMark";
 import { Button } from "@/components/ui/button";
 import { ScheduledBadge } from "@/components/ScheduledBadge";
+import { cancellationRemaining, countdown, etaRemaining, useOrderClock } from "@/lib/orderTiming";
 import { GATE_DROP_NOTE } from "@/lib/orderPreferences";
 
 export const Route = createFileRoute("/_authenticated/orders/$id")({
@@ -18,6 +20,8 @@ export const Route = createFileRoute("/_authenticated/orders/$id")({
 
 function Track() {
   const { id } = Route.useParams();
+  const now = useOrderClock();
+  const [cancelling, setCancelling] = useState(false);
   const qc = useQueryClient();
   const { load } = useCart();
   const navigate = useNavigate();
@@ -35,13 +39,24 @@ function Track() {
   if (!o) return <p className="p-6 text-center">Order not found. <Link to="/orders" className="text-primary">My orders</Link></p>;
   const items = o.items as unknown as OrderItem[];
   const stepIdx = ORDER_STEPS.indexOf(o.status as (typeof ORDER_STEPS)[number]);
+  const cancellationSeconds = cancellationRemaining(o, now);
+  const eta = etaRemaining(o, now);
+  const timeline = ["Order Placed & Confirmed", "Kitchen Preparing Your Meal", "Picked Up & Out for Delivery", "Delivered at Doorstep"];
+  const durations = ["~2 mins", `~${o.prep_time_mins} mins`, "~15 mins", ""];
   const refresh = () => qc.invalidateQueries({ queryKey: ["order", id] });
 
   const cancel = async () => {
-    const { error } = await supabase.rpc("update_order_status", { _order_id: id, _status: "Cancelled" });
-    if (error) return void toast.error(error.message);
-    toast.success("Order cancelled");
-    refresh();
+    if (cancellationSeconds <= 0) return;
+    setCancelling(true);
+    try {
+      const { error } = await supabase.rpc("update_order_status", { _order_id: id, _status: "Cancelled" });
+      if (error) { refresh(); return void toast.error(error.message); }
+      toast.success("Order cancelled");
+      refresh();
+      qc.invalidateQueries({ queryKey: ["coupon-uses"] });
+      qc.invalidateQueries({ queryKey: ["orders"] });
+    } catch { toast.error("Could not cancel order. Please try again."); }
+    finally { setCancelling(false); }
   };
   const rate = async (r: number) => {
     const { error } = await supabase.rpc("rate_order", { _order_id: id, _rating: r });
@@ -59,10 +74,11 @@ function Track() {
       <div>
         <p className="text-xs text-muted-foreground">Order #{o.id.slice(0, 8).toUpperCase()}</p>
         <h1 className="text-xl font-extrabold">{o.kitchens?.name}</h1>
-        <ScheduledBadge date={o.scheduled_date} slot={o.meal_slot} />
+        <ScheduledBadge date={o.scheduled_date} slot={o.meal_slot} time={o.scheduled_time} />
       </div>
 
-      <section className="rounded-2xl border bg-card p-4">
+      {o.status !== "Delivered" && o.status !== "Cancelled" && <div className="border-y py-3" aria-live="polite"><p className="text-sm font-semibold">{eta > 0 ? `Estimated arrival in ${Math.ceil(eta / 60)} mins` : "Your meal is taking a little longer — waiting for the next update"}</p><p className="text-xs text-muted-foreground">{o.status === "Preparing" ? `Kitchen preparation: ${o.prep_time_mins} mins` : o.scheduled_date ? "Scheduled delivery" : "Live delivery estimate"}</p></div>}
+      <section className="border-b py-4">
         {o.status === "Cancelled" ? (
           <p className="font-bold text-destructive">This order was cancelled.</p>
         ) : (
@@ -77,7 +93,7 @@ function Track() {
                     </span>
                     {i < ORDER_STEPS.length - 1 && <span className={`h-8 w-0.5 ${i < stepIdx ? "bg-success" : "bg-border"}`} />}
                   </div>
-                  <p className={`pt-1 text-sm ${i === stepIdx ? "font-extrabold" : done ? "font-semibold" : "text-muted-foreground"}`}>{s}</p>
+                  <p className={`pt-1 text-sm ${i === stepIdx ? "font-extrabold" : done ? "font-semibold" : "text-muted-foreground"}`}>{timeline[i]}<span className="ml-2 text-xs font-normal text-muted-foreground">{durations[i]}</span></p>
                 </li>
               );
             })}
@@ -92,7 +108,7 @@ function Track() {
         <Button variant="outline" asChild><a href="tel:+918041000000"><Phone className="h-4 w-4" /> Support</a></Button>
       </div>
 
-      {o.status === "Placed" && <Button variant="destructive" className="w-full" onClick={cancel}>Cancel Order</Button>}
+      {o.status !== "Cancelled" && o.status !== "Delivered" && (cancellationSeconds > 0 ? <Button variant="destructive" className="h-auto min-h-12 w-full whitespace-normal py-3 text-center text-sm" disabled={cancelling} onClick={cancel}>{cancelling ? "Cancelling…" : `Cancel Order (${countdown(cancellationSeconds)} left — ${o.scheduled_date ? "free cancellation until 60 mins before delivery" : "free cancellation before kitchen starts cooking"})`}</Button> : <p className="rounded-md bg-muted p-3 text-sm font-semibold">Kitchen has started preparing your fresh meal — cancellation is no longer available</p>)}
 
       {o.status === "Delivered" && (
         <section className="space-y-3 rounded-2xl border bg-card p-4">

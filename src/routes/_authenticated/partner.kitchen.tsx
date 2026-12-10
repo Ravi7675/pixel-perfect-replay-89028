@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScheduledBadge } from "@/components/ScheduledBadge";
+import { PREP_TIMES } from "@/lib/orderTiming";
 import { GATE_DROP_NOTE } from "@/lib/orderPreferences";
 
 export const Route = createFileRoute("/_authenticated/partner/kitchen")({
@@ -27,6 +28,8 @@ function KitchenPartner() {
   const { user } = Route.useRouteContext();
   const roles = useRoles(user.id);
   const qc = useQueryClient();
+  const [prepTimes, setPrepTimes] = useState<Record<string, number>>({});
+  const [advancing, setAdvancing] = useState<string | null>(null);
   const [sel, setSel] = useState<string | null>(null);
   const kitchens = useQuery({
     queryKey: ["my-kitchens", user.id, roles.data?.isAdmin],
@@ -88,9 +91,13 @@ function KitchenPartner() {
     qc.invalidateQueries({ queryKey: ["kitchens"] });
   };
   const advance = async (id: string, status: string) => {
-    const { error } = await supabase.rpc("update_order_status", { _order_id: id, _status: status });
-    if (error) return void toast.error(error.message);
-    qc.invalidateQueries({ queryKey: ["kitchen-orders", sel] });
+    setAdvancing(id);
+    try {
+      const { error } = await supabase.rpc("update_order_status_v2", { _order_id: id, _status: status, _prep_time_mins: prepTimes[id] ?? 20 });
+      if (error) return void toast.error(error.message);
+      qc.invalidateQueries({ queryKey: ["kitchen-orders", sel] });
+      qc.invalidateQueries({ queryKey: ["order", id] });
+    } catch { toast.error("Could not update order. Please try again."); } finally { setAdvancing(null); }
   };
   const updateDish = async (id: string, patch: { in_stock?: boolean; price?: number; image_url?: string | null }) => {
     const { error } = await supabase.from("dishes").update(patch).eq("id", id);
@@ -146,12 +153,14 @@ function KitchenPartner() {
             return (
               <div key={o.id} className="space-y-2 rounded-2xl border bg-card p-4 text-sm">
                 <div className="flex justify-between"><span className="font-bold">#{o.id.slice(0, 8).toUpperCase()}</span><span className="rounded-full bg-accent px-2 text-xs font-semibold text-accent-foreground">{o.status}</span></div>
-                <ScheduledBadge date={o.scheduled_date} slot={o.meal_slot} />
+                <ScheduledBadge date={o.scheduled_date} slot={o.meal_slot} time={o.scheduled_time} />
                 {o.gate_drop && <p className="text-xs font-semibold">Gate Drop: {GATE_DROP_NOTE}</p>}
                 <p>{items.map((i) => `${i.qty}× ${i.name}`).join(", ")}</p>
                 {o.cooking_instructions && <p className="rounded-md bg-muted p-2 text-xs">🍳 {o.cooking_instructions}</p>}
                 <p className="text-xs text-muted-foreground">{o.customer_name} · {inr(o.grand_total)} · {o.payment_method === "cod" ? "COD" : "Paid"}</p>
-                {next && <Button size="sm" className="w-full" onClick={() => advance(o.id, next)}>Mark {next}</Button>}
+                {o.status === "Placed" && <div className="space-y-1"><label htmlFor={`prep-${o.id}`} className="text-xs font-semibold">Preparation time</label><select id={`prep-${o.id}`} value={prepTimes[o.id] ?? 20} onChange={(e) => setPrepTimes((current) => ({ ...current, [o.id]: Number(e.target.value) }))} className="h-10 w-full rounded-md border bg-card px-2">{PREP_TIMES.map((minutes) => <option key={minutes} value={minutes}>{minutes} mins</option>)}</select></div>}
+                {o.status === "Preparing" && <p className="text-xs font-semibold">Preparation estimate: {o.prep_time_mins} mins</p>}
+                {next && <Button size="sm" className="w-full" disabled={advancing === o.id} onClick={() => advance(o.id, next)}>{advancing === o.id ? "Updating…" : `Mark ${next}`}</Button>}
               </div>
             );
           })}
