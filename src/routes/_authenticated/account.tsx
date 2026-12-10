@@ -1,0 +1,63 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ChefHat, Bike, Shield, MapPin, ReceiptText, Store, LogOut, ChevronRight } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useRoles } from "@/lib/auth";
+import { ADMIN_EMAIL } from "@/lib/constants";
+import { Button } from "@/components/ui/button";
+
+export const Route = createFileRoute("/_authenticated/account")({
+  head: () => ({ meta: [{ title: "Account — TiffinBlend" }, { name: "robots", content: "noindex" }] }),
+  component: Account,
+});
+
+function Row({ to, icon, label, sub }: { to: "/doorsteps" | "/orders" | "/partner/register" | "/partner/kitchen" | "/partner/delivery" | "/admin"; icon: React.ReactNode; label: string; sub?: string }) {
+  return (
+    <Link to={to} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3.5">
+      <span className="text-primary">{icon}</span>
+      <span className="min-w-0"><span className="block text-sm font-semibold">{label}</span>{sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}</span>
+      <ChevronRight className="h-4 w-4 text-muted-foreground" />
+    </Link>
+  );
+}
+
+function Account() {
+  const { user } = Route.useRouteContext();
+  const roles = useRoles(user.id);
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  const profile = useQuery({
+    queryKey: ["profile", user.id],
+    queryFn: async () => (await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle()).data,
+  });
+  const isAdmin = roles.data?.isAdmin && user.email?.toLowerCase() === ADMIN_EMAIL;
+
+  const signOut = async () => {
+    await qc.cancelQueries();
+    qc.clear();
+    await supabase.auth.signOut();
+    navigate({ to: "/auth", replace: true });
+  };
+
+  return (
+    <div className="space-y-4 p-4">
+      <div className="rounded-2xl bg-primary p-5 text-primary-foreground">
+        <p className="text-xl font-extrabold">{profile.data?.full_name || "Hello!"}</p>
+        <p className="text-sm opacity-90">{user.email}</p>
+        {profile.data?.phone && <p className="text-sm opacity-90">{profile.data.phone}</p>}
+      </div>
+      <div className="divide-y rounded-2xl border bg-card">
+        <Row to="/orders" icon={<ReceiptText className="h-5 w-5" />} label="My Orders" />
+        <Row to="/doorsteps" icon={<MapPin className="h-5 w-5" />} label="Saved Doorsteps" sub="Home, Work/PG, Other" />
+      </div>
+      <h2 className="px-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">Switch Role</h2>
+      <div className="divide-y rounded-2xl border bg-card">
+        <Row to="/partner/register" icon={<Store className="h-5 w-5" />} label="Register Your Kitchen" sub="0% commission for new partners" />
+        <Row to="/partner/kitchen" icon={<ChefHat className="h-5 w-5" />} label="Kitchen Partner View" sub="Orders, menu, earnings" />
+        <Row to="/partner/delivery" icon={<Bike className="h-5 w-5" />} label="Delivery Partner View" />
+        {isAdmin && <Row to="/admin" icon={<Shield className="h-5 w-5" />} label="Admin Overview" />}
+      </div>
+      <Button variant="outline" className="w-full text-destructive" onClick={signOut}><LogOut className="h-4 w-4" /> Log Out</Button>
+    </div>
+  );
+}

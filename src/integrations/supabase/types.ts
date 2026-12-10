@@ -14,16 +14,290 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      dishes: {
+        Row: {
+          created_at: string
+          description: string
+          id: string
+          in_stock: boolean
+          is_veg: boolean
+          kitchen_id: string
+          name: string
+          price: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string
+          id?: string
+          in_stock?: boolean
+          is_veg?: boolean
+          kitchen_id: string
+          name: string
+          price: number
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          id?: string
+          in_stock?: boolean
+          is_veg?: boolean
+          kitchen_id?: string
+          name?: string
+          price?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dishes_kitchen_id_fkey"
+            columns: ["kitchen_id"]
+            isOneToOne: false
+            referencedRelation: "kitchens"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      doorsteps: {
+        Row: {
+          address: string
+          area: string
+          created_at: string
+          id: string
+          label: string
+          landmark: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          address: string
+          area?: string
+          created_at?: string
+          id?: string
+          label?: string
+          landmark?: string
+          user_id: string
+        }
+        Update: {
+          address?: string
+          area?: string
+          created_at?: string
+          id?: string
+          label?: string
+          landmark?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      kitchens: {
+        Row: {
+          area: string
+          created_at: string
+          cuisine: string
+          emoji: string
+          fssai_number: string
+          id: string
+          is_open: boolean
+          is_pure_veg: boolean
+          menu_details: string
+          name: string
+          owner_id: string | null
+          phone: string
+          prep_time_mins: number
+          rating: number
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          area: string
+          created_at?: string
+          cuisine?: string
+          emoji?: string
+          fssai_number?: string
+          id?: string
+          is_open?: boolean
+          is_pure_veg?: boolean
+          menu_details?: string
+          name: string
+          owner_id?: string | null
+          phone?: string
+          prep_time_mins?: number
+          rating?: number
+          status?: string
+        }
+        Update: {
+          area?: string
+          created_at?: string
+          cuisine?: string
+          emoji?: string
+          fssai_number?: string
+          id?: string
+          is_open?: boolean
+          is_pure_veg?: boolean
+          menu_details?: string
+          name?: string
+          owner_id?: string | null
+          phone?: string
+          prep_time_mins?: number
+          rating?: number
+          status?: string
+        }
+        Relationships: []
+      }
+      orders: {
+        Row: {
+          cooking_instructions: string
+          coupon_code: string | null
+          created_at: string
+          customer_name: string
+          customer_phone: string
+          delivery_address: string
+          delivery_fee: number
+          delivery_instructions: string
+          discount: number
+          grand_total: number
+          id: string
+          item_total: number
+          items: NonNullable<Json>
+          kitchen_id: string
+          payment_method: string
+          payment_status: string
+          platform_fee: number
+          rating: number | null
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cooking_instructions?: string
+          coupon_code?: string | null
+          created_at?: string
+          customer_name?: string
+          customer_phone?: string
+          delivery_address: string
+          delivery_fee: number
+          delivery_instructions?: string
+          discount?: number
+          grand_total: number
+          id?: string
+          item_total: number
+          items: NonNullable<Json>
+          kitchen_id: string
+          payment_method: string
+          payment_status?: string
+          platform_fee: number
+          rating?: number | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          cooking_instructions?: string
+          coupon_code?: string | null
+          created_at?: string
+          customer_name?: string
+          customer_phone?: string
+          delivery_address?: string
+          delivery_fee?: number
+          delivery_instructions?: string
+          discount?: number
+          grand_total?: number
+          id?: string
+          item_total?: number
+          items?: NonNullable<Json>
+          kitchen_id?: string
+          payment_method?: string
+          payment_status?: string
+          platform_fee?: number
+          rating?: number | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orders_kitchen_id_fkey"
+            columns: ["kitchen_id"]
+            isOneToOne: false
+            referencedRelation: "kitchens"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          full_name: string
+          id: string
+          phone: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          full_name?: string
+          id: string
+          phone?: string
+        }
+        Update: {
+          created_at?: string
+          full_name?: string
+          id?: string
+          phone?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      coupon_uses_left: { Args: Record<PropertyKey, never>; Returns: number }
+      grant_delivery_role: { Args: { _email: string }; Returns: undefined }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      place_order: {
+        Args: {
+          _cooking: string
+          _coupon: string
+          _delivery_instr: string
+          _doorstep_id: string
+          _items: Json
+          _kitchen_id: string
+          _payment_method: string
+        }
+        Returns: string
+      }
+      rate_order: {
+        Args: { _order_id: string; _rating: number }
+        Returns: undefined
+      }
+      update_order_status: {
+        Args: { _order_id: string; _status: string }
+        Returns: undefined
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "delivery"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +424,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "delivery"],
+    },
   },
 } as const

@@ -1,0 +1,171 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { useRoles } from "@/lib/auth";
+import { inr } from "@/lib/pricing";
+import type { OrderItem } from "@/lib/constants";
+import { VegMark } from "@/components/VegMark";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
+export const Route = createFileRoute("/_authenticated/partner/kitchen")({
+  head: () => ({ meta: [{ title: "Kitchen Partner — TiffinBlend" }, { name: "robots", content: "noindex" }] }),
+  component: KitchenPartner,
+});
+
+const NEXT: Record<string, string> = { Placed: "Preparing", Preparing: "Out for Delivery" };
+
+function KitchenPartner() {
+  const { user } = Route.useRouteContext();
+  const roles = useRoles(user.id);
+  const qc = useQueryClient();
+  const [sel, setSel] = useState<string | null>(null);
+  const kitchens = useQuery({
+    queryKey: ["my-kitchens", user.id, roles.data?.isAdmin],
+    enabled: roles.isFetched,
+    queryFn: async () => {
+      let q = supabase.from("kitchens").select("*").eq("status", "approved").order("name");
+      if (!roles.data?.isAdmin) q = q.eq("owner_id", user.id);
+      const { data, error } = await q;
+      if (error) throw error;
+      return data;
+    },
+  });
+  useEffect(() => {
+    const first = kitchens.data?.[0];
+    if (!sel && first) setSel(first.id);
+  }, [kitchens.data, sel]);
+  const k = kitchens.data?.find((x) => x.id === sel);
+
+  const orders = useQuery({
+    queryKey: ["kitchen-orders", sel],
+    enabled: !!sel,
+    refetchInterval: 8000,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("orders").select("*").eq("kitchen_id", sel!).order("created_at", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+  });
+  const dishes = useQuery({
+    queryKey: ["kitchen-dishes", sel],
+    enabled: !!sel,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("dishes").select("*").eq("kitchen_id", sel!).order("created_at");
+      if (error) throw error;
+      return data;
+    },
+  });
+  const [nd, setNd] = useState({ name: "", description: "", price: "", veg: true });
+
+  if (kitchens.isLoading || !roles.isFetched) return <p className="p-6 text-sm text-muted-foreground">Loading…</p>;
+  if (!kitchens.data?.length) {
+    return (
+      <div className="p-8 text-center">
+        <p className="font-semibold">No approved kitchen yet</p>
+        <p className="mt-1 text-sm text-muted-foreground">Register your kitchen. Once the admin approves it, you can manage it here.</p>
+        <Button asChild className="mt-4"><Link to="/partner/register">Register Your Kitchen</Link></Button>
+      </div>
+    );
+  }
+
+  const toggleOpen = async (v: boolean) => {
+    if (!k) return;
+    const { error } = await supabase.from("kitchens").update({ is_open: v }).eq("id", k.id);
+    if (error) return void toast.error(error.message);
+    qc.invalidateQueries({ queryKey: ["my-kitchens"] });
+    qc.invalidateQueries({ queryKey: ["kitchens"] });
+  };
+  const advance = async (id: string, status: string) => {
+    const { error } = await supabase.rpc("update_order_status", { _order_id: id, _status: status });
+    if (error) return void toast.error(error.message);
+    qc.invalidateQueries({ queryKey: ["kitchen-orders", sel] });
+  };
+  const updateDish = async (id: string, patch: { in_stock?: boolean; price?: number }) => {
+    const { error } = await supabase.from("dishes").update(patch).eq("id", id);
+    if (error) return void toast.error(error.message);
+    qc.invalidateQueries({ queryKey: ["kitchen-dishes", sel] });
+  };
+  const addDish = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const price = parseInt(nd.price, 10);
+    if (!sel || !price || price < 1) return void toast.error("Enter a valid price");
+    const { error } = await supabase.from("dishes").insert({ kitchen_id: sel, name: nd.name, description: nd.description, price, is_veg: nd.veg });
+    if (error) return void toast.error(error.message);
+    setNd({ name: "", description: "", price: "", veg: true });
+    qc.invalidateQueries({ queryKey: ["kitchen-dishes", sel] });
+  };
+
+  const delivered = orders.data?.filter((o) => o.status === "Delivered") ?? [];
+  const earnings = delivered.reduce((s, o) => s + o.item_total - o.discount, 0);
+  const active = orders.data?.filter((o) => o.status !== "Delivered" && o.status !== "Cancelled") ?? [];
+
+  return (
+    <div className="space-y-4 p-4">
+      <h1 className="text-xl font-extrabold">Kitchen Partner</h1>
+      <select aria-label="Select kitchen" value={sel ?? ""} onChange={(e) => setSel(e.target.value)} className="h-10 w-full rounded-md border bg-card px-3 text-sm font-semibold">
+        {kitchens.data.map((x) => <option key={x.id} value={x.id}>{x.name} · {x.area}</option>)}
+      </select>
+      {k && (
+        <div className="flex items-center justify-between rounded-2xl border bg-card p-4">
+          <div><p className="font-bold">{k.is_open ? "Open for orders" : "Closed"}</p><p className="text-xs text-muted-foreground">Customers can't add items while closed</p></div>
+          <Switch checked={k.is_open} onCheckedChange={toggleOpen} aria-label="Kitchen open" />
+        </div>
+      )}
+      <Tabs defaultValue="orders">
+        <TabsList className="grid w-full grid-cols-3">
+          <TabsTrigger value="orders">Orders ({active.length})</TabsTrigger>
+          <TabsTrigger value="menu">Menu</TabsTrigger>
+          <TabsTrigger value="earnings">Earnings</TabsTrigger>
+        </TabsList>
+        <TabsContent value="orders" className="space-y-3">
+          {active.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">No active orders.</p>}
+          {active.map((o) => {
+            const items = o.items as unknown as OrderItem[];
+            const next = NEXT[o.status];
+            return (
+              <div key={o.id} className="space-y-2 rounded-2xl border bg-card p-4 text-sm">
+                <div className="flex justify-between"><span className="font-bold">#{o.id.slice(0, 8).toUpperCase()}</span><span className="rounded-full bg-accent px-2 text-xs font-semibold text-accent-foreground">{o.status}</span></div>
+                <p>{items.map((i) => `${i.qty}× ${i.name}`).join(", ")}</p>
+                {o.cooking_instructions && <p className="rounded-md bg-muted p-2 text-xs">🍳 {o.cooking_instructions}</p>}
+                <p className="text-xs text-muted-foreground">{o.customer_name} · {inr(o.grand_total)} · {o.payment_method === "cod" ? "COD" : "Paid"}</p>
+                {next && <Button size="sm" className="w-full" onClick={() => advance(o.id, next)}>Mark {next}</Button>}
+              </div>
+            );
+          })}
+        </TabsContent>
+        <TabsContent value="menu" className="space-y-3">
+          {dishes.data?.map((d) => (
+            <div key={d.id} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 rounded-xl border bg-card p-3">
+              <div className="flex min-w-0 items-center gap-2"><VegMark veg={d.is_veg} /><span className="truncate text-sm font-semibold">{d.name}</span></div>
+              <Input aria-label={`Price of ${d.name}`} type="number" defaultValue={d.price} className="h-8 w-20" onBlur={(e) => { const p = parseInt(e.target.value, 10); if (p > 0 && p !== d.price) updateDish(d.id, { price: p }); }} />
+              <Switch checked={d.in_stock} onCheckedChange={(v) => updateDish(d.id, { in_stock: v })} aria-label={`${d.name} in stock`} />
+            </div>
+          ))}
+          <form onSubmit={addDish} className="space-y-2 rounded-2xl border bg-card p-4">
+            <p className="font-bold">Add Dish</p>
+            <Input placeholder="Dish name" aria-label="Dish name" required value={nd.name} onChange={(e) => setNd({ ...nd, name: e.target.value })} />
+            <Input placeholder="Short description" aria-label="Description" value={nd.description} onChange={(e) => setNd({ ...nd, description: e.target.value })} />
+            <div className="flex gap-2">
+              <Input placeholder="Price ₹" aria-label="Price" type="number" required value={nd.price} onChange={(e) => setNd({ ...nd, price: e.target.value })} />
+              <select aria-label="Veg or non-veg" value={nd.veg ? "veg" : "nonveg"} onChange={(e) => setNd({ ...nd, veg: e.target.value === "veg" })} className="h-10 rounded-md border bg-background px-2 text-sm"><option value="veg">Veg</option><option value="nonveg">Non-Veg</option></select>
+            </div>
+            <Button type="submit" className="w-full">Add Dish</Button>
+          </form>
+        </TabsContent>
+        <TabsContent value="earnings">
+          <div className="rounded-2xl border bg-card p-5">
+            <p className="text-sm text-muted-foreground">Total earnings (delivered orders)</p>
+            <p className="text-3xl font-extrabold">{inr(earnings)}</p>
+            <p className="mt-1 text-xs text-success">0% commission — introductory offer</p>
+            <p className="mt-3 text-sm">{delivered.length} delivered orders</p>
+          </div>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}

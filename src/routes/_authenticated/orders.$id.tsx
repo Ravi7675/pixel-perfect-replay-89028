@@ -1,0 +1,127 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { Check, Phone, Star, RotateCcw } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useCart } from "@/lib/cart";
+import { inr } from "@/lib/pricing";
+import { ORDER_STEPS, type OrderItem } from "@/lib/constants";
+import { VegMark } from "@/components/VegMark";
+import { Button } from "@/components/ui/button";
+
+export const Route = createFileRoute("/_authenticated/orders/$id")({
+  head: () => ({ meta: [{ title: "Track Order — TiffinBlend" }, { name: "robots", content: "noindex" }] }),
+  component: Track,
+});
+
+function Track() {
+  const { id } = Route.useParams();
+  const qc = useQueryClient();
+  const { load } = useCart();
+  const navigate = useNavigate();
+  const q = useQuery({
+    queryKey: ["order", id],
+    refetchInterval: 5000,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("orders").select("*, kitchens(name, phone, emoji)").eq("id", id).maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+  const o = q.data;
+  if (q.isLoading) return <p className="p-6 text-sm text-muted-foreground">Loading…</p>;
+  if (!o) return <p className="p-6 text-center">Order not found. <Link to="/orders" className="text-primary">My orders</Link></p>;
+  const items = o.items as unknown as OrderItem[];
+  const stepIdx = ORDER_STEPS.indexOf(o.status as (typeof ORDER_STEPS)[number]);
+  const refresh = () => qc.invalidateQueries({ queryKey: ["order", id] });
+
+  const cancel = async () => {
+    const { error } = await supabase.rpc("update_order_status", { _order_id: id, _status: "Cancelled" });
+    if (error) return void toast.error(error.message);
+    toast.success("Order cancelled");
+    refresh();
+  };
+  const rate = async (r: number) => {
+    const { error } = await supabase.rpc("rate_order", { _order_id: id, _rating: r });
+    if (error) return void toast.error(error.message);
+    toast.success("Thanks for rating!");
+    refresh();
+  };
+  const reorder = () => {
+    load({ kitchen_id: o.kitchen_id, kitchen_name: o.kitchens?.name ?? "", lines: items.map((i) => ({ dish_id: i.dish_id, name: i.name, price: i.price, is_veg: i.is_veg, qty: i.qty })) });
+    navigate({ to: "/cart" });
+  };
+
+  return (
+    <div className="space-y-4 p-4">
+      <div>
+        <p className="text-xs text-muted-foreground">Order #{o.id.slice(0, 8).toUpperCase()}</p>
+        <h1 className="text-xl font-extrabold">{o.kitchens?.emoji} {o.kitchens?.name}</h1>
+      </div>
+
+      <section className="rounded-2xl border bg-card p-4">
+        {o.status === "Cancelled" ? (
+          <p className="font-bold text-destructive">This order was cancelled.</p>
+        ) : (
+          <ol className="space-y-0">
+            {ORDER_STEPS.map((s, i) => {
+              const done = i <= stepIdx;
+              return (
+                <li key={s} className="flex gap-3">
+                  <div className="flex flex-col items-center">
+                    <span className={`flex h-7 w-7 items-center justify-center rounded-full border-2 ${done ? "border-success bg-success text-primary-foreground" : "border-border bg-card"}`}>
+                      {done && <Check className="h-4 w-4" />}
+                    </span>
+                    {i < ORDER_STEPS.length - 1 && <span className={`h-8 w-0.5 ${i < stepIdx ? "bg-success" : "bg-border"}`} />}
+                  </div>
+                  <p className={`pt-1 text-sm ${i === stepIdx ? "font-extrabold" : done ? "font-semibold" : "text-muted-foreground"}`}>{s}</p>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+      </section>
+
+      <div className="grid grid-cols-2 gap-2">
+        {o.kitchens?.phone && (
+          <Button variant="outline" asChild><a href={`tel:${o.kitchens.phone}`}><Phone className="h-4 w-4" /> Call Kitchen</a></Button>
+        )}
+        <Button variant="outline" asChild><a href="tel:+918041000000"><Phone className="h-4 w-4" /> Support</a></Button>
+      </div>
+
+      {o.status === "Placed" && <Button variant="destructive" className="w-full" onClick={cancel}>Cancel Order</Button>}
+
+      {o.status === "Delivered" && (
+        <section className="space-y-3 rounded-2xl border bg-card p-4">
+          <p className="font-bold">{o.rating ? "Your rating" : "Rate this order"}</p>
+          <div className="flex gap-1">
+            {[1, 2, 3, 4, 5].map((r) => (
+              <button key={r} aria-label={`Rate ${r} stars`} onClick={() => rate(r)}>
+                <Star className={`h-8 w-8 ${o.rating && r <= o.rating ? "fill-primary text-primary" : "text-muted-foreground"}`} />
+              </button>
+            ))}
+          </div>
+          <Button className="w-full" onClick={reorder}><RotateCcw className="h-4 w-4" /> Reorder</Button>
+        </section>
+      )}
+
+      <section className="rounded-2xl border bg-card p-4 text-sm">
+        <h2 className="mb-2 font-bold">Items</h2>
+        {items.map((i) => (
+          <div key={i.dish_id} className="flex items-center justify-between py-1">
+            <span className="flex items-center gap-2"><VegMark veg={i.is_veg} /> {i.qty}× {i.name}</span>
+            <span>{inr(i.price * i.qty)}</span>
+          </div>
+        ))}
+        <div className="mt-2 space-y-1 border-t pt-2 text-muted-foreground">
+          <div className="flex justify-between"><span>Item Total</span><span>{inr(o.item_total)}</span></div>
+          {o.discount > 0 && <div className="flex justify-between text-success"><span>Coupon ({o.coupon_code})</span><span>−{inr(o.discount)}</span></div>}
+          <div className="flex justify-between"><span>Delivery Fee</span><span>{o.delivery_fee ? inr(o.delivery_fee) : "FREE"}</span></div>
+          <div className="flex justify-between"><span>Platform Fee</span><span>{inr(o.platform_fee)}</span></div>
+        </div>
+        <div className="mt-2 flex justify-between font-extrabold"><span>Grand Total</span><span>{inr(o.grand_total)}</span></div>
+        <p className="mt-2 text-xs text-muted-foreground">{o.payment_method === "cod" ? "Cash on Delivery" : "Paid online"} · {o.delivery_address}</p>
+      </section>
+    </div>
+  );
+}

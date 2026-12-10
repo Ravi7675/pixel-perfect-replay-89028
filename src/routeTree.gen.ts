@@ -10,33 +10,209 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as CartRouteImport } from './routes/cart'
+import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
+import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedCheckoutRouteImport } from './routes/_authenticated/checkout'
+import { Route as AuthenticatedDoorstepsRouteImport } from './routes/_authenticated/doorsteps'
+import { Route as KitchenIdRouteImport } from './routes/kitchen.$id'
+import { Route as AuthenticatedOrderSuccessIdRouteImport } from './routes/_authenticated/order-success.$id'
+import { Route as AuthenticatedOrdersIndexRouteImport } from './routes/_authenticated/orders.index'
+import { Route as AuthenticatedOrdersIdRouteImport } from './routes/_authenticated/orders.$id'
+import { Route as AuthenticatedPartnerDeliveryRouteImport } from './routes/_authenticated/partner.delivery'
+import { Route as AuthenticatedPartnerKitchenRouteImport } from './routes/_authenticated/partner.kitchen'
+import { Route as AuthenticatedPartnerRegisterRouteImport } from './routes/_authenticated/partner.register'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CartRoute = CartRouteImport.update({
+  id: '/cart',
+  path: '/cart',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedAccountRoute = AuthenticatedAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedCheckoutRoute = AuthenticatedCheckoutRouteImport.update({
+  id: '/checkout',
+  path: '/checkout',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedDoorstepsRoute = AuthenticatedDoorstepsRouteImport.update({
+  id: '/doorsteps',
+  path: '/doorsteps',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const KitchenIdRoute = KitchenIdRouteImport.update({
+  id: '/kitchen/$id',
+  path: '/kitchen/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedOrderSuccessIdRoute =
+  AuthenticatedOrderSuccessIdRouteImport.update({
+    id: '/order-success/$id',
+    path: '/order-success/$id',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedOrdersIndexRoute =
+  AuthenticatedOrdersIndexRouteImport.update({
+    id: '/orders/',
+    path: '/orders/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedOrdersIdRoute = AuthenticatedOrdersIdRouteImport.update({
+  id: '/orders/$id',
+  path: '/orders/$id',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedPartnerDeliveryRoute =
+  AuthenticatedPartnerDeliveryRouteImport.update({
+    id: '/partner/delivery',
+    path: '/partner/delivery',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedPartnerKitchenRoute =
+  AuthenticatedPartnerKitchenRouteImport.update({
+    id: '/partner/kitchen',
+    path: '/partner/kitchen',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedPartnerRegisterRoute =
+  AuthenticatedPartnerRegisterRouteImport.update({
+    id: '/partner/register',
+    path: '/partner/register',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/cart': typeof CartRoute
+  '/account': typeof AuthenticatedAccountRoute
+  '/admin': typeof AuthenticatedAdminRoute
+  '/checkout': typeof AuthenticatedCheckoutRoute
+  '/doorsteps': typeof AuthenticatedDoorstepsRoute
+  '/kitchen/$id': typeof KitchenIdRoute
+  '/order-success/$id': typeof AuthenticatedOrderSuccessIdRoute
+  '/orders/$id': typeof AuthenticatedOrdersIdRoute
+  '/partner/delivery': typeof AuthenticatedPartnerDeliveryRoute
+  '/partner/kitchen': typeof AuthenticatedPartnerKitchenRoute
+  '/partner/register': typeof AuthenticatedPartnerRegisterRoute
+  '/orders/': typeof AuthenticatedOrdersIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/cart': typeof CartRoute
+  '/account': typeof AuthenticatedAccountRoute
+  '/admin': typeof AuthenticatedAdminRoute
+  '/checkout': typeof AuthenticatedCheckoutRoute
+  '/doorsteps': typeof AuthenticatedDoorstepsRoute
+  '/kitchen/$id': typeof KitchenIdRoute
+  '/order-success/$id': typeof AuthenticatedOrderSuccessIdRoute
+  '/orders/$id': typeof AuthenticatedOrdersIdRoute
+  '/partner/delivery': typeof AuthenticatedPartnerDeliveryRoute
+  '/partner/kitchen': typeof AuthenticatedPartnerKitchenRoute
+  '/partner/register': typeof AuthenticatedPartnerRegisterRoute
+  '/orders': typeof AuthenticatedOrdersIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/auth': typeof AuthRoute
+  '/cart': typeof CartRoute
+  '/_authenticated/account': typeof AuthenticatedAccountRoute
+  '/_authenticated/admin': typeof AuthenticatedAdminRoute
+  '/_authenticated/checkout': typeof AuthenticatedCheckoutRoute
+  '/_authenticated/doorsteps': typeof AuthenticatedDoorstepsRoute
+  '/kitchen/$id': typeof KitchenIdRoute
+  '/_authenticated/order-success/$id': typeof AuthenticatedOrderSuccessIdRoute
+  '/_authenticated/orders/$id': typeof AuthenticatedOrdersIdRoute
+  '/_authenticated/partner/delivery': typeof AuthenticatedPartnerDeliveryRoute
+  '/_authenticated/partner/kitchen': typeof AuthenticatedPartnerKitchenRoute
+  '/_authenticated/partner/register': typeof AuthenticatedPartnerRegisterRoute
+  '/_authenticated/orders/': typeof AuthenticatedOrdersIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/auth'
+    | '/cart'
+    | '/account'
+    | '/admin'
+    | '/checkout'
+    | '/doorsteps'
+    | '/kitchen/$id'
+    | '/order-success/$id'
+    | '/orders/$id'
+    | '/partner/delivery'
+    | '/partner/kitchen'
+    | '/partner/register'
+    | '/orders/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/auth'
+    | '/cart'
+    | '/account'
+    | '/admin'
+    | '/checkout'
+    | '/doorsteps'
+    | '/kitchen/$id'
+    | '/order-success/$id'
+    | '/orders/$id'
+    | '/partner/delivery'
+    | '/partner/kitchen'
+    | '/partner/register'
+    | '/orders'
+  id:
+    | '__root__'
+    | '/'
+    | '/_authenticated'
+    | '/auth'
+    | '/cart'
+    | '/_authenticated/account'
+    | '/_authenticated/admin'
+    | '/_authenticated/checkout'
+    | '/_authenticated/doorsteps'
+    | '/kitchen/$id'
+    | '/_authenticated/order-success/$id'
+    | '/_authenticated/orders/$id'
+    | '/_authenticated/partner/delivery'
+    | '/_authenticated/partner/kitchen'
+    | '/_authenticated/partner/register'
+    | '/_authenticated/orders/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AuthRoute: typeof AuthRoute
+  CartRoute: typeof CartRoute
+  KitchenIdRoute: typeof KitchenIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +224,142 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cart': {
+      id: '/cart'
+      path: '/cart'
+      fullPath: '/cart'
+      preLoaderRoute: typeof CartRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/account': {
+      id: '/_authenticated/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AuthenticatedAccountRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin': {
+      id: '/_authenticated/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AuthenticatedAdminRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/checkout': {
+      id: '/_authenticated/checkout'
+      path: '/checkout'
+      fullPath: '/checkout'
+      preLoaderRoute: typeof AuthenticatedCheckoutRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/doorsteps': {
+      id: '/_authenticated/doorsteps'
+      path: '/doorsteps'
+      fullPath: '/doorsteps'
+      preLoaderRoute: typeof AuthenticatedDoorstepsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/kitchen/$id': {
+      id: '/kitchen/$id'
+      path: '/kitchen/$id'
+      fullPath: '/kitchen/$id'
+      preLoaderRoute: typeof KitchenIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/order-success/$id': {
+      id: '/_authenticated/order-success/$id'
+      path: '/order-success/$id'
+      fullPath: '/order-success/$id'
+      preLoaderRoute: typeof AuthenticatedOrderSuccessIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/orders/': {
+      id: '/_authenticated/orders/'
+      path: '/orders'
+      fullPath: '/orders/'
+      preLoaderRoute: typeof AuthenticatedOrdersIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/orders/$id': {
+      id: '/_authenticated/orders/$id'
+      path: '/orders/$id'
+      fullPath: '/orders/$id'
+      preLoaderRoute: typeof AuthenticatedOrdersIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/partner/delivery': {
+      id: '/_authenticated/partner/delivery'
+      path: '/partner/delivery'
+      fullPath: '/partner/delivery'
+      preLoaderRoute: typeof AuthenticatedPartnerDeliveryRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/partner/kitchen': {
+      id: '/_authenticated/partner/kitchen'
+      path: '/partner/kitchen'
+      fullPath: '/partner/kitchen'
+      preLoaderRoute: typeof AuthenticatedPartnerKitchenRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/partner/register': {
+      id: '/_authenticated/partner/register'
+      path: '/partner/register'
+      fullPath: '/partner/register'
+      preLoaderRoute: typeof AuthenticatedPartnerRegisterRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAccountRoute: typeof AuthenticatedAccountRoute
+  AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
+  AuthenticatedCheckoutRoute: typeof AuthenticatedCheckoutRoute
+  AuthenticatedDoorstepsRoute: typeof AuthenticatedDoorstepsRoute
+  AuthenticatedOrderSuccessIdRoute: typeof AuthenticatedOrderSuccessIdRoute
+  AuthenticatedOrdersIdRoute: typeof AuthenticatedOrdersIdRoute
+  AuthenticatedPartnerDeliveryRoute: typeof AuthenticatedPartnerDeliveryRoute
+  AuthenticatedPartnerKitchenRoute: typeof AuthenticatedPartnerKitchenRoute
+  AuthenticatedPartnerRegisterRoute: typeof AuthenticatedPartnerRegisterRoute
+  AuthenticatedOrdersIndexRoute: typeof AuthenticatedOrdersIndexRoute
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAccountRoute: AuthenticatedAccountRoute,
+  AuthenticatedAdminRoute: AuthenticatedAdminRoute,
+  AuthenticatedCheckoutRoute: AuthenticatedCheckoutRoute,
+  AuthenticatedDoorstepsRoute: AuthenticatedDoorstepsRoute,
+  AuthenticatedOrderSuccessIdRoute: AuthenticatedOrderSuccessIdRoute,
+  AuthenticatedOrdersIdRoute: AuthenticatedOrdersIdRoute,
+  AuthenticatedPartnerDeliveryRoute: AuthenticatedPartnerDeliveryRoute,
+  AuthenticatedPartnerKitchenRoute: AuthenticatedPartnerKitchenRoute,
+  AuthenticatedPartnerRegisterRoute: AuthenticatedPartnerRegisterRoute,
+  AuthenticatedOrdersIndexRoute: AuthenticatedOrdersIndexRoute,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AuthRoute: AuthRoute,
+  CartRoute: CartRoute,
+  KitchenIdRoute: KitchenIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
