@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export const Route = createFileRoute("/_authenticated/doorsteps")({
-  head: () => ({ meta: [{ title: "Doorsteps — TiffinBlend" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "Doorsteps — TiffinBlend" }, { name: "description", content: "Manage delivery addresses for your TiffinBlend meals." }, { property: "og:title", content: "Doorsteps — TiffinBlend" }, { property: "og:description", content: "Manage delivery addresses for your TiffinBlend meals." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
   component: Doorsteps,
 });
 

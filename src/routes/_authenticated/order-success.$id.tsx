@@ -3,7 +3,7 @@ import { CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/order-success/$id")({
-  head: () => ({ meta: [{ title: "Order Placed — TiffinBlend" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "Order Placed — TiffinBlend" }, { name: "description", content: "Your TiffinBlend order has been placed. Track your meal delivery." }, { property: "og:title", content: "Order Placed — TiffinBlend" }, { property: "og:description", content: "Your TiffinBlend order has been placed. Track your meal delivery." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
   component: Success,
 });
 

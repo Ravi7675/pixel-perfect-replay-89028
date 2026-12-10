@@ -10,9 +10,12 @@ import { computeBill, inr } from "@/lib/pricing";
 import { BillCard } from "@/components/BillCard";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
+import { MEAL_SLOTS, paymentForSchedule, scheduleDate, slotAvailable, type MealSlot } from "@/lib/deliverySchedule";
+import { GATE_DROP_NOTE } from "@/lib/orderPreferences";
 
 export const Route = createFileRoute("/_authenticated/checkout")({
-  head: () => ({ meta: [{ title: "Checkout — TiffinBlend" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "Checkout — TiffinBlend" }, { name: "description", content: "Choose your TiffinBlend delivery schedule, gate drop and payment method." }, { property: "og:title", content: "Checkout — TiffinBlend" }, { property: "og:description", content: "Choose your TiffinBlend delivery schedule, gate drop and payment method." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
   component: Checkout,
 });
 
@@ -25,6 +28,24 @@ function Checkout() {
   const [instr, setInstr] = useState("");
   const [pay, setPay] = useState<"cod" | "razorpay">("cod");
   const [busy, setBusy] = useState(false);
+  const [scheduled, setScheduled] = useState(false);
+  const [day, setDay] = useState<"today" | "tomorrow">("today");
+  const [slot, setSlot] = useState<MealSlot>("lunch");
+  const [gateDrop, setGateDrop] = useState(false);
+  const [now, setNow] = useState<Date | null>(null);
+  useEffect(() => {
+    setNow(new Date());
+    const timer = setInterval(() => setNow(new Date()), 30000);
+    return () => clearInterval(timer);
+  }, []);
+  const date = now ? scheduleDate(day, now) : "";
+  useEffect(() => {
+    if (!now || !scheduled) return;
+    const available = MEAL_SLOTS.filter((m) => slotAvailable(date, m.id, now));
+    const first = available[0];
+    if (!first && day === "today") setDay("tomorrow");
+    else if (first && !available.some((m) => m.id === slot)) setSlot(first.id);
+  }, [now, scheduled, date, day, slot]);
   const addresses = useQuery({
     queryKey: ["doorsteps", user.id],
     queryFn: async () => {
@@ -38,28 +59,33 @@ function Checkout() {
     if (!doorstep && first) setDoorstep(first.id);
   }, [addresses.data, doorstep]);
 
-  const bill = computeBill(itemTotal, coupon, uses.data ?? 0);
+  const payment = paymentForSchedule(scheduled, pay);
+  const bill = computeBill(itemTotal, coupon, uses.data ?? 0, payment);
   if (!cart) {
     return <div className="p-8 text-center"><p>Your cart is empty.</p><Link to="/" className="text-primary">Browse kitchens</Link></div>;
   }
 
   const place = async () => {
     if (!doorstep) return void toast.error("Add a delivery address first");
-    if (pay === "razorpay") return void toast.error("Online payment isn't set up yet. Please choose Cash on Delivery.");
+    if (payment === "razorpay") return void toast.error("Online payments are not set up yet. Choose Deliver Now with Cash on Delivery.");
     setBusy(true);
-    const { data, error } = await supabase.rpc("place_order", {
+    try {
+    const { data, error } = await supabase.rpc("place_order_v2", {
       _kitchen_id: cart.kitchen_id,
       _items: cart.lines.map((l) => ({ dish_id: l.dish_id, qty: l.qty })),
       _coupon: coupon && !bill.couponError ? coupon : "",
       _doorstep_id: doorstep,
       _cooking: note,
       _delivery_instr: instr,
-      _payment_method: pay,
+      _payment_method: payment,
+      _gate_drop: gateDrop,
+      ...(scheduled ? { _scheduled_date: date, _meal_slot: slot } : {}),
     });
-    setBusy(false);
     if (error) return void toast.error(error.message);
     clear();
     navigate({ to: "/order-success/$id", params: { id: data }, replace: true });
+    } catch { toast.error("Could not place your order. Please try again."); }
+    finally { setBusy(false); }
   };
 
   return (
@@ -84,29 +110,57 @@ function Checkout() {
         </div>
         <label htmlFor="instr" className="mt-3 block text-sm font-semibold">Delivery Instructions</label>
         <Textarea id="instr" value={instr} onChange={(e) => setInstr(e.target.value)} maxLength={500} placeholder="e.g. Leave at security gate, call on arrival" className="mt-1" />
+        <label htmlFor="gate-drop" className="mt-3 flex cursor-pointer items-start gap-2 text-sm">
+          <Checkbox id="gate-drop" checked={gateDrop} onCheckedChange={(checked) => setGateDrop(checked === true)} className="mt-0.5" />
+          <span>Gate Drop Mode ({GATE_DROP_NOTE})</span>
+        </label>
+      </section>
+
+      <section className="space-y-3 border-t pt-4">
+        <h2 className="font-bold">Delivery Schedule</h2>
+        <div className="grid gap-2" role="radiogroup" aria-label="Delivery Schedule">
+          <label className={`flex cursor-pointer items-center gap-3 rounded-md border p-3 text-sm font-semibold ${!scheduled ? "border-primary bg-accent" : ""}`}>
+            <input type="radio" name="schedule" checked={!scheduled} onChange={() => setScheduled(false)} />Deliver Now (30–40 mins)
+          </label>
+          <label className={`flex cursor-pointer items-center gap-3 rounded-md border p-3 text-sm font-semibold ${scheduled ? "border-primary bg-accent" : ""}`}>
+            <input type="radio" name="schedule" checked={scheduled} onChange={() => { setScheduled(true); setPay("razorpay"); }} />Schedule for Later
+          </label>
+        </div>
+        {scheduled && <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-2" role="group" aria-label="Delivery day">
+            <Button variant={day === "today" ? "default" : "outline"} onClick={() => setDay("today")}>Today</Button>
+            <Button variant={day === "tomorrow" ? "default" : "outline"} onClick={() => setDay("tomorrow")}>Tomorrow</Button>
+          </div>
+          <label htmlFor="meal-slot" className="block text-sm font-semibold">Meal Slot</label>
+          <select id="meal-slot" value={slot} onChange={(e) => { const meal = MEAL_SLOTS.find((m) => m.id === e.target.value); if (meal) setSlot(meal.id); }} className="h-10 w-full rounded-md border bg-card px-2 text-sm">
+            {MEAL_SLOTS.map((meal) => <option key={meal.id} value={meal.id} disabled={!now || !slotAvailable(date, meal.id, now)}>{meal.label}</option>)}
+          </select>
+          <p className="text-xs text-muted-foreground">Online Payment required to confirm scheduled meal slots</p>
+        </div>}
       </section>
 
       <section className="rounded-2xl border bg-card p-4">
         <h2 className="font-bold">Payment</h2>
         <div className="mt-2 space-y-2">
-          <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${pay === "razorpay" ? "border-primary bg-accent" : ""}`}>
-            <input type="radio" name="pay" checked={pay === "razorpay"} onChange={() => setPay("razorpay")} />
+          <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${payment === "razorpay" ? "border-primary bg-accent" : ""}`}>
+            <input type="radio" name="pay" checked={payment === "razorpay"} onChange={() => setPay("razorpay")} />
             <CreditCard className="h-5 w-5 text-primary" />
-            <div className="text-sm"><p className="font-semibold">Pay via UPI / Card (Razorpay)</p><p className="text-xs text-muted-foreground">Payments are not set up yet</p></div>
+            <div className="min-w-0 text-sm"><p className="font-semibold">Pay via UPI / Card (Razorpay)</p><span className="text-xs font-bold text-success">Recommended · Save ₹10!</span><p className="text-xs text-muted-foreground">Payments are not set up yet</p></div>
           </label>
-          <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${pay === "cod" ? "border-primary bg-accent" : ""}`}>
-            <input type="radio" name="pay" checked={pay === "cod"} onChange={() => setPay("cod")} />
+          <label className={`flex items-center gap-3 rounded-xl border p-3 ${scheduled ? "cursor-not-allowed opacity-50" : "cursor-pointer"} ${payment === "cod" ? "border-primary bg-accent" : ""}`}>
+            <input type="radio" name="pay" checked={payment === "cod"} disabled={scheduled} onChange={() => setPay("cod")} />
             <Banknote className="h-5 w-5 text-success" />
             <p className="text-sm font-semibold">Cash on Delivery (COD)</p>
           </label>
         </div>
+        {payment === "cod" && <p className="mt-3 text-xs font-semibold text-primary">Pay via UPI to skip the ₹10 COD fee!</p>}
       </section>
 
       <BillCard bill={bill} />
       {coupon && bill.couponError && <p className="text-xs text-destructive">Coupon not applied: {bill.couponError}</p>}
 
-      <Button className="h-12 w-full text-base font-bold" disabled={busy} onClick={place}>
-        Place Order · {inr(bill.grandTotal)}
+      <Button className="h-12 w-full text-base font-bold" disabled={busy || payment === "razorpay" || !doorstep} onClick={place}>
+        {payment === "razorpay" ? "Online payments not set up yet" : busy ? "Placing order…" : `Place Order · ${inr(bill.grandTotal)}`}
       </Button>
     </div>
   );

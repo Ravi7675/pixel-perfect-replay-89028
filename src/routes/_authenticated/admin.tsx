@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 
 export const Route = createFileRoute("/_authenticated/admin")({
-  head: () => ({ meta: [{ title: "Admin — TiffinBlend" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "Admin — TiffinBlend" }, { name: "description", content: "Review TiffinBlend kitchen approvals, orders and earnings." }, { property: "og:title", content: "Admin — TiffinBlend" }, { property: "og:description", content: "Review TiffinBlend kitchen approvals, orders and earnings." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
   component: Admin,
 });
 

@@ -2,6 +2,7 @@
 export const FREE_DELIVERY_MIN = 250;
 export const DELIVERY_FEE = 30;
 export const PLATFORM_FEE = 10;
+export const COD_HANDLING_FEE = 10;
 export const COUPON_CODE = "TIFFIN50";
 export const COUPON_MIN = 129;
 export const COUPON_MAX = 60;
@@ -11,12 +12,13 @@ export type Bill = {
   discount: number;
   deliveryFee: number;
   platformFee: number;
+  codHandlingFee: number;
   grandTotal: number;
   couponError: string | null;
   moreForFreeDelivery: number;
 };
 
-export function computeBill(itemTotal: number, coupon: string | null, couponUsesLeft: number): Bill {
+export function computeBill(itemTotal: number, coupon: string | null, couponUsesLeft: number, paymentMethod: "cod" | "razorpay" = "razorpay"): Bill {
   let discount = 0;
   let couponError: string | null = null;
   if (coupon) {
@@ -27,12 +29,14 @@ export function computeBill(itemTotal: number, coupon: string | null, couponUses
   }
   const deliveryFee = itemTotal >= FREE_DELIVERY_MIN ? 0 : DELIVERY_FEE;
   const platformFee = itemTotal > 0 ? PLATFORM_FEE : 0;
+  const codHandlingFee = itemTotal > 0 && paymentMethod === "cod" ? COD_HANDLING_FEE : 0;
   return {
     itemTotal,
     discount,
     deliveryFee,
     platformFee,
-    grandTotal: itemTotal - discount + deliveryFee + platformFee,
+    codHandlingFee,
+    grandTotal: itemTotal - discount + deliveryFee + platformFee + codHandlingFee,
     couponError,
     moreForFreeDelivery: Math.max(0, FREE_DELIVERY_MIN - itemTotal),
   };

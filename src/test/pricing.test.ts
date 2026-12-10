@@ -27,4 +27,16 @@ describe("bill rules", () => {
   it("grand total adds it up", () => {
     expect(computeBill(200, "TIFFIN50", 2).grandTotal).toBe(200 - 60 + 30 + 10);
   });
+  it("adds a separate ₹10 COD Handling Fee for Deliver Now COD", () => {
+    const bill = computeBill(200, null, 2, "cod");
+    expect(bill.codHandlingFee).toBe(10);
+    expect(bill.platformFee).toBe(10);
+    expect(bill.grandTotal).toBe(250);
+  });
+  it("online payment skips COD fee but retains ₹10 platform fee", () => {
+    const bill = computeBill(200, null, 2, "razorpay");
+    expect(bill.codHandlingFee).toBe(0);
+    expect(bill.platformFee).toBe(10);
+    expect(bill.grandTotal).toBe(240);
+  });
 });

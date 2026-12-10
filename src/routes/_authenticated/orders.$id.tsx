@@ -8,9 +8,11 @@ import { inr } from "@/lib/pricing";
 import { ORDER_STEPS, type OrderItem } from "@/lib/constants";
 import { VegMark } from "@/components/VegMark";
 import { Button } from "@/components/ui/button";
+import { ScheduledBadge } from "@/components/ScheduledBadge";
+import { GATE_DROP_NOTE } from "@/lib/orderPreferences";
 
 export const Route = createFileRoute("/_authenticated/orders/$id")({
-  head: () => ({ meta: [{ title: "Track Order — TiffinBlend" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "Track Order — TiffinBlend" }, { name: "description", content: "Track your TiffinBlend meal, delivery date, slot and order bill." }, { property: "og:title", content: "Track Order — TiffinBlend" }, { property: "og:description", content: "Track your TiffinBlend meal, delivery date, slot and order bill." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
   component: Track,
 });
 
@@ -57,6 +59,7 @@ function Track() {
       <div>
         <p className="text-xs text-muted-foreground">Order #{o.id.slice(0, 8).toUpperCase()}</p>
         <h1 className="text-xl font-extrabold">{o.kitchens?.name}</h1>
+        <ScheduledBadge date={o.scheduled_date} slot={o.meal_slot} />
       </div>
 
       <section className="rounded-2xl border bg-card p-4">
@@ -118,9 +121,13 @@ function Track() {
           {o.discount > 0 && <div className="flex justify-between text-success"><span>Coupon ({o.coupon_code})</span><span>−{inr(o.discount)}</span></div>}
           <div className="flex justify-between"><span>Delivery Fee</span><span>{o.delivery_fee ? inr(o.delivery_fee) : "FREE"}</span></div>
           <div className="flex justify-between"><span>Platform Fee</span><span>{inr(o.platform_fee)}</span></div>
+          <div className="flex justify-between"><span>COD Handling Fee</span><span>{inr(o.cod_handling_fee)}</span></div>
         </div>
         <div className="mt-2 flex justify-between font-extrabold"><span>Grand Total</span><span>{inr(o.grand_total)}</span></div>
         <p className="mt-2 text-xs text-muted-foreground">{o.payment_method === "cod" ? "Cash on Delivery" : "Paid online"} · {o.delivery_address}</p>
+        {o.gate_drop && <p className="mt-2 text-xs font-semibold">Gate Drop: {GATE_DROP_NOTE}</p>}
+        {o.cooking_instructions && <p className="mt-2 text-xs">Cooking Notes: {o.cooking_instructions}</p>}
+        {o.delivery_instructions && <p className="mt-2 text-xs">Delivery Instructions: {o.delivery_instructions}</p>}
       </section>
     </div>
   );

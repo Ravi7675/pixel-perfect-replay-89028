@@ -7,7 +7,7 @@ import { ADMIN_EMAIL } from "@/lib/constants";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/account")({
-  head: () => ({ meta: [{ title: "Account — TiffinBlend" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "Account — TiffinBlend" }, { name: "description", content: "Manage your TiffinBlend profile, addresses and orders." }, { property: "og:title", content: "Account — TiffinBlend" }, { property: "og:description", content: "Manage your TiffinBlend profile, addresses and orders." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
   component: Account,
 });
 

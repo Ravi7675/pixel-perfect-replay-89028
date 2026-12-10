@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
+import { appendPreference, HOMESTYLE_PREFERENCES } from "@/lib/orderPreferences";
 
 export const Route = createFileRoute("/cart")({
   head: () => ({
@@ -78,6 +79,11 @@ function CartPage() {
 
       <div className="rounded-2xl border bg-card p-4">
         <label htmlFor="cooking" className="text-sm font-bold">Cooking Instructions</label>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {HOMESTYLE_PREFERENCES.map((preference) => (
+            <Button key={preference} type="button" size="sm" variant="outline" className="h-8 rounded-full text-xs" onClick={() => setNote(appendPreference(note, preference))}>{preference}</Button>
+          ))}
+        </div>
         <Textarea id="cooking" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder="e.g. Less spicy, no onion" className="mt-2" />
       </div>
 

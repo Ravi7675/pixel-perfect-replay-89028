@@ -13,9 +13,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ScheduledBadge } from "@/components/ScheduledBadge";
+import { GATE_DROP_NOTE } from "@/lib/orderPreferences";
 
 export const Route = createFileRoute("/_authenticated/partner/kitchen")({
-  head: () => ({ meta: [{ title: "Kitchen Partner — TiffinBlend" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "Kitchen Partner — TiffinBlend" }, { name: "description", content: "Manage TiffinBlend kitchen orders, scheduled meals and menu." }, { property: "og:title", content: "Kitchen Partner — TiffinBlend" }, { property: "og:description", content: "Manage TiffinBlend kitchen orders, scheduled meals and menu." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
   component: KitchenPartner,
 });
 
@@ -48,7 +50,8 @@ function KitchenPartner() {
     enabled: !!sel,
     refetchInterval: 8000,
     queryFn: async () => {
-      const { data, error } = await supabase.from("orders").select("*").eq("kitchen_id", sel!).order("created_at", { ascending: false });
+      if (!sel) return [];
+      const { data, error } = await supabase.from("orders").select("*").eq("kitchen_id", sel).order("created_at", { ascending: false });
       if (error) throw error;
       return data;
     },
@@ -57,7 +60,8 @@ function KitchenPartner() {
     queryKey: ["kitchen-dishes", sel],
     enabled: !!sel,
     queryFn: async () => {
-      const { data, error } = await supabase.from("dishes").select("*").eq("kitchen_id", sel!).order("created_at");
+      if (!sel) return [];
+      const { data, error } = await supabase.from("dishes").select("*").eq("kitchen_id", sel).order("created_at");
       if (error) throw error;
       return data;
     },
@@ -142,6 +146,8 @@ function KitchenPartner() {
             return (
               <div key={o.id} className="space-y-2 rounded-2xl border bg-card p-4 text-sm">
                 <div className="flex justify-between"><span className="font-bold">#{o.id.slice(0, 8).toUpperCase()}</span><span className="rounded-full bg-accent px-2 text-xs font-semibold text-accent-foreground">{o.status}</span></div>
+                <ScheduledBadge date={o.scheduled_date} slot={o.meal_slot} />
+                {o.gate_drop && <p className="text-xs font-semibold">Gate Drop: {GATE_DROP_NOTE}</p>}
                 <p>{items.map((i) => `${i.qty}× ${i.name}`).join(", ")}</p>
                 {o.cooking_instructions && <p className="rounded-md bg-muted p-2 text-xs">🍳 {o.cooking_instructions}</p>}
                 <p className="text-xs text-muted-foreground">{o.customer_name} · {inr(o.grand_total)} · {o.payment_method === "cod" ? "COD" : "Paid"}</p>

@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -6,7 +7,8 @@ import { lovable } from "@/integrations/lovable/index";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { normalizeIndianMobile, phoneToAuthEmail } from "@/lib/phoneAuth";
+import { normalizeIndianMobile, smsUnavailable, verifyDemoOtp } from "@/lib/phoneAuth";
+import { phoneOtpMode } from "@/lib/phoneOtp.functions";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -37,31 +39,67 @@ function AuthPage() {
   const [phone, setPhone] = useState("");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
+  const [challenge, setChallenge] = useState<{ phone: string; demo: boolean; issuedAt: number } | null>(null);
+  const [otp, setOtp] = useState("");
+  const [demoVerified, setDemoVerified] = useState(false);
   const navigate = useNavigate();
+  const getPhoneOtpMode = useServerFn(phoneOtpMode);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    let loginEmail = email.trim();
-    let mobile: string | null = null;
+    const loginEmail = email.trim();
     if (method === "phone") {
-      mobile = normalizeIndianMobile(phone);
+      const mobile = normalizeIndianMobile(phone);
       if (!mobile) return void toast.error("Enter a valid 10-digit mobile number");
-      loginEmail = phoneToAuthEmail(mobile);
+      setBusy(true);
+      try {
+        if (challenge) {
+          if (!/^\d{6}$/.test(otp)) return void toast.error("Enter the 6-digit OTP");
+          if (challenge.demo) {
+            if (!verifyDemoOtp(otp, challenge.issuedAt, Date.now())) return void toast.error("Invalid or expired demo OTP. Send a new OTP to try again.");
+            setDemoVerified(true);
+            return;
+          }
+          const { data, error } = await supabase.auth.verifyOtp({ phone: challenge.phone, token: otp, type: "sms" });
+          if (error) return void toast.error(error.message);
+          if (!data.session || !data.user) return void toast.error("Verification did not create a session. Please try again.");
+          if (mode === "signup") {
+            const { error: profileError } = await supabase.from("profiles").update({ full_name: name.trim(), phone: challenge.phone }).eq("id", data.user.id);
+            if (profileError) toast.error("Signed in, but your profile could not be saved. Update it in Account.");
+          }
+          navigate({ to: "/account" });
+        } else {
+          const fullPhone = `+91${mobile}`;
+          const configuration = await getPhoneOtpMode();
+          if (configuration.demo) {
+            setChallenge({ phone: fullPhone, demo: true, issuedAt: Date.now() });
+            setOtp("");
+            return;
+          }
+          const { error } = await supabase.auth.signInWithOtp({ phone: fullPhone, options: { shouldCreateUser: mode === "signup", ...(mode === "signup" ? { data: { full_name: name.trim(), phone: fullPhone } } : {}) } });
+          if (error && !smsUnavailable(error.code, error.message)) return void toast.error(error.message);
+          setChallenge({ phone: fullPhone, demo: Boolean(error), issuedAt: Date.now() });
+          setOtp("");
+        }
+      } catch {
+        toast.error("Could not contact the sign-in service. Please try again.");
+      } finally { setBusy(false); }
+      return;
     }
     setBusy(true);
     if (mode === "signup") {
       const { data, error } = await supabase.auth.signUp({
         email: loginEmail, password,
-        options: { emailRedirectTo: window.location.origin, data: { full_name: name, ...(mobile ? { phone: "+91" + mobile } : {}) } },
+        options: { emailRedirectTo: window.location.origin, data: { full_name: name } },
       });
       setBusy(false);
-      if (error) return void toast.error(error.message.replace(/email/gi, method === "phone" ? "mobile number" : "email"));
+      if (error) return void toast.error(error.message);
       if (data.session) navigate({ to: "/account" });
       else setSent(true);
     } else {
       const { error } = await supabase.auth.signInWithPassword({ email: loginEmail, password });
       setBusy(false);
-      if (error) return void toast.error(method === "phone" ? "Wrong mobile number or password" : error.message);
+      if (error) return void toast.error(error.message);
       navigate({ to: "/account" });
     }
   };
@@ -83,6 +121,16 @@ function AuthPage() {
     );
   }
 
+  if (demoVerified) return (
+    <div className="space-y-4 px-5 pt-10">
+      <p className="text-3xl font-extrabold text-primary">TiffinBlend</p>
+      <h1 className="text-xl font-bold">Demo OTP verified</h1>
+      <p className="text-sm text-muted-foreground">No SMS was sent and no real account was signed in. Use Email or Google to place a real order.</p>
+      <Button className="w-full" onClick={() => { setDemoVerified(false); setChallenge(null); setOtp(""); setMethod("email"); }}>Continue with Email</Button>
+      <Button variant="outline" className="w-full" onClick={() => navigate({ to: "/" })}>Browse kitchens</Button>
+    </div>
+  );
+
   return (
     <div className="px-5 pt-10">
       <p className="text-3xl font-extrabold text-primary">TiffinBlend</p>
@@ -90,10 +138,10 @@ function AuthPage() {
       <form onSubmit={submit} className="mt-6 space-y-4">
         <div role="tablist" aria-label="Sign in with" className="grid grid-cols-2 rounded-xl bg-muted p-1 text-sm font-semibold">
           {(["email", "phone"] as const).map((m) => (
-            <button key={m} type="button" role="tab" aria-selected={method === m} onClick={() => setMethod(m)}
+            <Button key={m} type="button" variant="ghost" role="tab" aria-selected={method === m} disabled={busy} onClick={() => { setMethod(m); setChallenge(null); setOtp(""); }}
               className={`rounded-lg py-2 transition ${method === m ? "bg-card text-primary shadow-sm" : "text-muted-foreground"}`}>
               {m === "email" ? "Email" : "Mobile Number"}
-            </button>
+            </Button>
           ))}
         </div>
         {mode === "signup" && (
@@ -106,20 +154,29 @@ function AuthPage() {
             <Label htmlFor="phone">Mobile number</Label>
             <div className="flex items-center gap-2">
               <span className="flex h-9 items-center rounded-md border bg-muted px-3 text-sm font-semibold">+91</span>
-              <Input id="phone" type="tel" inputMode="numeric" maxLength={10} required placeholder="98450 12345" value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))} />
+              <Input id="phone" type="tel" inputMode="numeric" maxLength={10} required disabled={Boolean(challenge)} autoComplete="tel-national" placeholder="98450 12345" value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))} />
             </div>
           </div>
         )}
-        <div><Label htmlFor="password">Password</Label><Input id="password" type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} /></div>
-        <Button type="submit" className="h-11 w-full font-bold" disabled={busy}>{mode === "signin" ? "Sign in" : "Sign up"}</Button>
+        {method === "email" && <div><Label htmlFor="password">Password</Label><Input id="password" type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} /></div>}
+        {method === "phone" && challenge && (
+          <div className="space-y-2">
+            <Label htmlFor="otp">6-digit OTP</Label>
+            <Input id="otp" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))} />
+            <p className="text-xs text-muted-foreground">{challenge.demo ? "Demo OTP: 123456" : `Enter the code sent to ${challenge.phone}`}</p>
+            {challenge.demo && <p className="text-xs text-muted-foreground">SMS isn’t configured. Demo verification won’t sign in to a real account.</p>}
+            <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => { setChallenge(null); setOtp(""); }}>Change number / Send new OTP</Button>
+          </div>
+        )}
+        <Button type="submit" className="h-11 w-full font-bold" disabled={busy}>{busy ? "Please wait…" : method === "phone" ? challenge ? "Verify & Continue" : "Send OTP" : mode === "signin" ? "Sign in" : "Sign up"}</Button>
       </form>
       <div className="my-4 text-center text-xs text-muted-foreground">or</div>
-      <Button type="button" variant="outline" onClick={google} className="h-11 w-full border-[#747775] bg-[#FFFFFF] text-[#1F1F1F]">
+      <Button type="button" variant="outline" onClick={google} className="h-11 w-full">
         <GoogleLogo /> Continue with Google
       </Button>
-      <button className="mt-6 w-full text-center text-sm font-semibold text-primary" onClick={() => setMode(mode === "signin" ? "signup" : "signin")}>
+      <Button variant="link" className="mt-6 w-full text-center text-sm font-semibold text-primary" disabled={busy} onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setChallenge(null); setOtp(""); }}>
         {mode === "signin" ? "New here? Create an account" : "Already have an account? Sign in"}
-      </button>
+      </Button>
     </div>
   );
 }

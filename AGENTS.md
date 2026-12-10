@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+- Persist checkout delivery choices and fee totals through the authenticated order RPC; price calculations in the browser are previews, not trusted totals.
+- Keep SMS demo verification isolated from real sessions and order creation; a public test code must never authenticate an existing phone account.
+- Read the public phone-provider flag through a server function before sending OTP; only missing SMS configuration may enable the isolated demonstration.
+- Use shared delivery schedule and preference helpers plus ScheduledBadge across customer and partner views to keep meal windows and gate-drop instructions consistent.
+- Leave online checkout disabled until a payment connection and server-verified payment confirmation exist; never simulate a paid scheduled order.

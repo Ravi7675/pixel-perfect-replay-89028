@@ -150,6 +150,7 @@ export type Database = {
       }
       orders: {
         Row: {
+          cod_handling_fee: number
           cooking_instructions: string
           coupon_code: string | null
           created_at: string
@@ -159,20 +160,24 @@ export type Database = {
           delivery_fee: number
           delivery_instructions: string
           discount: number
+          gate_drop: boolean
           grand_total: number
           id: string
           item_total: number
           items: NonNullable<Json>
           kitchen_id: string
+          meal_slot: string | null
           payment_method: string
           payment_status: string
           platform_fee: number
           rating: number | null
+          scheduled_date: string | null
           status: string
           user_id: string
         }
         ComputedFields: never
         Insert: {
+          cod_handling_fee?: number
           cooking_instructions?: string
           coupon_code?: string | null
           created_at?: string
@@ -182,19 +187,23 @@ export type Database = {
           delivery_fee: number
           delivery_instructions?: string
           discount?: number
+          gate_drop?: boolean
           grand_total: number
           id?: string
           item_total: number
           items: NonNullable<Json>
           kitchen_id: string
+          meal_slot?: string | null
           payment_method: string
           payment_status?: string
           platform_fee: number
           rating?: number | null
+          scheduled_date?: string | null
           status?: string
           user_id: string
         }
         Update: {
+          cod_handling_fee?: number
           cooking_instructions?: string
           coupon_code?: string | null
           created_at?: string
@@ -204,15 +213,18 @@ export type Database = {
           delivery_fee?: number
           delivery_instructions?: string
           discount?: number
+          gate_drop?: boolean
           grand_total?: number
           id?: string
           item_total?: number
           items?: NonNullable<Json>
           kitchen_id?: string
+          meal_slot?: string | null
           payment_method?: string
           payment_status?: string
           platform_fee?: number
           rating?: number | null
+          scheduled_date?: string | null
           status?: string
           user_id?: string
         }
@@ -290,6 +302,21 @@ export type Database = {
           _items: Json
           _kitchen_id: string
           _payment_method: string
+        }
+        Returns: string
+      }
+      place_order_v2: {
+        Args: {
+          _cooking: string
+          _coupon: string
+          _delivery_instr: string
+          _doorstep_id: string
+          _gate_drop?: boolean
+          _items: Json
+          _kitchen_id: string
+          _meal_slot?: string
+          _payment_method: string
+          _scheduled_date?: string
         }
         Returns: string
       }

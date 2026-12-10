@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
 export const Route = createFileRoute("/_authenticated/partner/register")({
-  head: () => ({ meta: [{ title: "Register Your Kitchen — TiffinBlend" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "Register Your Kitchen — TiffinBlend" }, { name: "description", content: "Apply to become a TiffinBlend home-style kitchen partner." }, { property: "og:title", content: "Register Your Kitchen — TiffinBlend" }, { property: "og:description", content: "Apply to become a TiffinBlend home-style kitchen partner." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
   component: Register,
 });
 

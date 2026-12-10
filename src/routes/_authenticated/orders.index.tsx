@@ -5,7 +5,7 @@ import { inr } from "@/lib/pricing";
 import type { OrderItem } from "@/lib/constants";
 
 export const Route = createFileRoute("/_authenticated/orders/")({
-  head: () => ({ meta: [{ title: "My Orders — TiffinBlend" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "My Orders — TiffinBlend" }, { name: "description", content: "View your current and past TiffinBlend meal orders." }, { property: "og:title", content: "My Orders — TiffinBlend" }, { property: "og:description", content: "View your current and past TiffinBlend meal orders." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
   component: Orders,
 });
 
