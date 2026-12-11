@@ -108,7 +108,7 @@ function Track() {
         <Button variant="outline" asChild><a href="tel:+918041000000"><Phone className="h-4 w-4" /> Support</a></Button>
       </div>
 
-      {o.status !== "Cancelled" && o.status !== "Delivered" && (cancellationSeconds > 0 ? <Button variant="destructive" className="h-auto min-h-12 w-full whitespace-normal py-3 text-center text-sm" disabled={cancelling} onClick={cancel}>{cancelling ? "Cancelling…" : `Cancel Order (${countdown(cancellationSeconds)} left — ${o.scheduled_date ? "free cancellation until 60 mins before delivery" : "free cancellation before kitchen starts cooking"})`}</Button> : <p className="rounded-md bg-muted p-3 text-sm font-semibold">Kitchen has started preparing your fresh meal — cancellation is no longer available</p>)}
+      {o.status !== "Cancelled" && o.status !== "Delivered" && (cancellationSeconds > 0 ? <Button variant="destructive" className="h-auto min-h-12 w-full whitespace-normal py-3 text-center text-sm" disabled={cancelling} onClick={cancel}>{cancelling ? "Cancelling…" : o.scheduled_date ? `Cancel Order (${countdown(cancellationSeconds)} left — free cancellation until 60 mins before delivery)` : `Cancel Order (${countdown(cancellationSeconds)} left)`}</Button> : <p className="rounded-md bg-muted p-3 text-sm font-semibold">Kitchen has started preparing your meal — cancellation is closed</p>)}
 
       {o.status === "Delivered" && (
         <section className="space-y-3 rounded-2xl border bg-card p-4">
