@@ -11,7 +11,7 @@ import { BillCard } from "@/components/BillCard";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
-import { DELIVERY_TIMES, formatDeliveryTime, paymentForSchedule, scheduleDate, timeAvailable, scheduleSummary } from "@/lib/deliverySchedule";
+import { DELIVERY_TIMES, formatWindow, paymentForSchedule, scheduleDate, timeAvailable, scheduleSummary } from "@/lib/deliverySchedule";
 import { GATE_DROP_NOTE } from "@/lib/orderPreferences";
 
 export const Route = createFileRoute("/_authenticated/checkout")({
@@ -68,7 +68,7 @@ function Checkout() {
   const place = async () => {
     if (!doorstep) return void toast.error("Add a delivery address first");
     if (payment === "razorpay") return void toast.error("Online payments are not set up yet. Choose Deliver Now with Cash on Delivery.");
-    if (scheduled && (!now || !timeAvailable(date, time, now))) return void toast.error("Choose a time at least 45 minutes from now");
+    if (scheduled && (!now || !timeAvailable(date, time, now))) return void toast.error("Choose a window starting at least 45 minutes from now");
     if (bill.couponError) return void toast.error(bill.couponError);
     setBusy(true);
     try {
@@ -133,9 +133,9 @@ function Checkout() {
             <Button variant={day === "today" ? "default" : "outline"} onClick={() => setDay("today")}>Today</Button>
             <Button variant={day === "tomorrow" ? "default" : "outline"} onClick={() => setDay("tomorrow")}>Tomorrow</Button>
           </div>
-          <label htmlFor="delivery-time" className="block text-sm font-semibold">Delivery Time</label>
+          <label htmlFor="delivery-time" className="block text-sm font-semibold">Delivery Window</label>
           <select id="delivery-time" value={time} onChange={(e) => setTime(e.target.value)} className="h-10 w-full rounded-md border bg-card px-2 text-sm">
-            {DELIVERY_TIMES.map((t) => <option key={t} value={t} disabled={!now || !timeAvailable(date, t, now)}>{formatDeliveryTime(t)}</option>)}
+            {DELIVERY_TIMES.filter((t) => now && timeAvailable(date, t, now)).map((t) => <option key={t} value={t}>{formatWindow(t)}</option>)}
           </select>
           {now && <p className="text-sm font-semibold text-scheduled">{scheduleSummary(date, time, now)}</p>}
           <p className="text-xs text-muted-foreground">Online Payment required to confirm scheduled meal slots</p>

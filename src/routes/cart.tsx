@@ -106,9 +106,9 @@ function CartPage() {
           <>
             <div className="mt-2 flex gap-2">
               <Input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Enter coupon code" aria-label="Coupon code" />
-              <Button variant="outline" onClick={() => { const c = code.trim().toUpperCase(); if (!c) return; if (c === COUPON_CODE && user && (uses.data ?? 0) <= 0) { setCoupon(null); return void toast.error("TIFFIN50 is only valid on your first 2 orders"); } setCoupon(c); }}>Apply</Button>
+              <Button variant="outline" onClick={() => { const c = code.trim().toUpperCase(); if (!c) return; if (c === COUPON_CODE && user && (uses.data ?? 0) <= 0) { setCoupon(null); return void toast.error("TIFFIN50 is valid only on your first 2 orders"); } setCoupon(c); }}>Apply</Button>
             </div>
-            {(!user || (uses.data ?? 0) > 0) && <Button variant="outline" onClick={() => setCoupon(COUPON_CODE)} className="mt-2 h-auto w-full flex-col items-start whitespace-normal border-dashed px-3 py-2 text-left">
+            {(!user || (uses.data ?? 0) > 0) && itemTotal >= 129 && <Button variant="outline" onClick={() => setCoupon(COUPON_CODE)} className="mt-2 h-auto w-full flex-col items-start whitespace-normal border-dashed px-3 py-2 text-left">
               <p className="text-sm font-bold text-primary">{COUPON_CODE}</p>
               <p className="text-xs text-muted-foreground">Welcome offer: 50% off up to ₹60 on orders above ₹129. First 2 orders.</p>
             </Button>}

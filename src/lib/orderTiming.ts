@@ -1,3 +1,4 @@
+import { slotStart } from "@/lib/deliverySchedule";
 import { useEffect, useState } from "react";
 
 export const PREP_TIMES = [15, 20, 30, 45] as const;
@@ -14,7 +15,7 @@ export function useOrderClock() {
 export function scheduledInstant(order: Pick<TimedOrder, "scheduled_date" | "scheduled_time" | "meal_slot">) {
   const legacy: Record<string, string> = { breakfast: "08:00", lunch: "12:30", dinner: "19:30" };
   const time = order.scheduled_time ?? legacy[order.meal_slot ?? ""];
-  return order.scheduled_date && time ? new Date(`${order.scheduled_date}T${time.length === 5 ? `${time}:00` : time}+05:30`).getTime() : null;
+  return order.scheduled_date && time ? slotStart(order.scheduled_date, time) : null;
 }
 export function cancellationRemaining(order: TimedOrder, now: Date) {
   if (order.status !== "Placed") return 0;

@@ -36,6 +36,13 @@
       "when": 1797003834792,
       "tag": "0004_dish_photos_owner_read",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797005748207,
+      "tag": "0005_thirty_minute_windows_round_coupon",
+      "breakpoints": true
     }
   ]
 }
