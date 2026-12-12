@@ -35,3 +35,5 @@ use the editor.
 - Use shared delivery schedule, order timing and preference helpers plus ScheduledBadge across customer and partner views so exact times, countdowns and gate-drop instructions stay consistent.
 - Enforce cancellation and coupon limits inside order RPCs, serialize status changes with row locks and coupon inserts per customer, and persist stage timestamps plus preparation estimates on orders to prevent races and keep tracking consistent.
 - Leave online checkout disabled until a payment connection and server-verified payment confirmation exist; never simulate a paid scheduled order.
+- Online payments use private payment_checkouts snapshots and Razorpay gateway server helpers; only the service-role completion RPC creates orders after captured INR payment verification, ensuring retries are idempotent.
+- Kitchen application status uses owner-scoped queries and filtered Realtime UPDATE subscriptions; refresh query keys after admin decisions so pending/rejected owners are not filtered out.

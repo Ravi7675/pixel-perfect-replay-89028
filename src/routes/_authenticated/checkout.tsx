@@ -1,4 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { beginOnlineCheckout, confirmOnlineCheckout, razorpayStatus, resumeOnlineCheckout } from "@/lib/razorpay.functions";
+import { openRazorpay } from "@/lib/razorpay";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -24,6 +27,26 @@ function Checkout() {
   const { cart, itemTotal, note, coupon, clear } = useCart();
   const uses = useCouponUses(user.id);
   const navigate = useNavigate();
+  const beginPayment = useServerFn(beginOnlineCheckout);
+  const confirmPayment = useServerFn(confirmOnlineCheckout);
+  const resumePayment = useServerFn(resumeOnlineCheckout);
+  const checkPaymentStatus = useServerFn(razorpayStatus);
+  const paymentStatus = useQuery({ queryKey: ["razorpay-ready", user.id], queryFn: () => checkPaymentStatus() });
+  const [retryCheckout, setRetryCheckout] = useState<string | null>(null);
+  const pending = useQuery({ queryKey: ["pending-checkout", user.id], queryFn: async () => {
+    const { data, error } = await supabase.from("payment_checkouts").select("id").is("order_id", null).not("razorpay_order_id", "is", null).order("created_at", { ascending: false }).limit(1);
+    if (error) throw error;
+    return data[0]?.id ?? null;
+  } });
+  useEffect(() => {
+    if (!pending.data) return;
+    setRetryCheckout(pending.data);
+    let active = true;
+    confirmPayment({ data: { checkoutId: pending.data } }).then(result => {
+      if (active && result.orderId) { clear(); navigate({ to: "/order-success/$id", params: { id: result.orderId }, replace: true }); }
+    }).catch(() => { if (active) toast.error("Could not check your previous payment. Retry confirmation before paying again."); });
+    return () => { active = false; };
+  }, [pending.data, confirmPayment, clear, navigate]);
   const [doorstep, setDoorstep] = useState<string | null>(null);
   const [instr, setInstr] = useState("");
   const [pay, setPay] = useState<"cod" | "razorpay">("cod");
@@ -67,26 +90,40 @@ function Checkout() {
 
   const place = async () => {
     if (!doorstep) return void toast.error("Add a delivery address first");
-    if (payment === "razorpay") return void toast.error("Online payments are not set up yet. Choose Deliver Now with Cash on Delivery.");
+    if (payment === "razorpay" && !paymentStatus.data?.ready) return void toast.error("Online payments are not set up yet");
     if (scheduled && (!now || !timeAvailable(date, time, now))) return void toast.error("Choose a window starting at least 45 minutes from now");
     if (bill.couponError) return void toast.error(bill.couponError);
     setBusy(true);
     try {
-    const { data, error } = await supabase.rpc("place_order_v3", {
+    const input = {
       _kitchen_id: cart.kitchen_id,
       _items: cart.lines.map((l) => ({ dish_id: l.dish_id, qty: l.qty })),
       _coupon: coupon && !bill.couponError ? coupon : "",
       _doorstep_id: doorstep,
       _cooking: note,
       _delivery_instr: instr,
-      _payment_method: payment,
+      
       _gate_drop: gateDrop,
       ...(scheduled ? { _scheduled_date: date, _scheduled_time: time } : {}),
-    });
+    };
+    if (payment === "razorpay") {
+      const existing = retryCheckout ? await confirmPayment({ data: { checkoutId: retryCheckout } }) : null;
+      let orderId = existing?.orderId ?? null;
+      if (!orderId) {
+        const attempt = retryCheckout ? await resumePayment({ data: { checkoutId: retryCheckout } }) : await beginPayment({ data: input });
+        setRetryCheckout(attempt.checkoutId);
+        orderId = await openRazorpay(attempt, async () => (await confirmPayment({ data: { checkoutId: attempt.checkoutId } })).orderId);
+      }
+      if (!orderId) { toast.info("Payment not confirmed. Your cart is safe; no customer order was created."); return; }
+      clear();
+      navigate({ to: "/order-success/$id", params: { id: orderId }, replace: true });
+      return;
+    }
+    const { data, error } = await supabase.rpc("place_order_v3", { ...input, _payment_method: "cod" });
     if (error) return void toast.error(error.message);
     clear();
     navigate({ to: "/order-success/$id", params: { id: data }, replace: true });
-    } catch { toast.error("Could not place your order. Please try again."); }
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Could not place your order. Please try again."); }
     finally { setBusy(false); }
   };
 
@@ -148,7 +185,7 @@ function Checkout() {
           <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${payment === "razorpay" ? "border-primary bg-accent" : ""}`}>
             <input type="radio" name="pay" checked={payment === "razorpay"} onChange={() => setPay("razorpay")} />
             <CreditCard className="h-5 w-5 text-primary" />
-            <div className="min-w-0 text-sm"><p className="font-semibold">Pay via UPI / Card (Razorpay)</p><span className="text-xs font-bold text-success">Recommended · Save ₹10!</span><p className="text-xs text-muted-foreground">Payments are not set up yet</p></div>
+            <div className="min-w-0 text-sm"><p className="font-semibold">Pay via UPI / Card (Razorpay)</p><span className="text-xs font-bold text-success">Recommended · Save ₹10!</span><p className="text-xs text-muted-foreground">{paymentStatus.data?.ready ? "Secure INR payments via Razorpay" : "Payments are not set up yet"}</p></div>
           </label>
           <label className={`flex items-center gap-3 rounded-xl border p-3 ${scheduled ? "cursor-not-allowed opacity-50" : "cursor-pointer"} ${payment === "cod" ? "border-primary bg-accent" : ""}`}>
             <input type="radio" name="pay" checked={payment === "cod"} disabled={scheduled} onChange={() => setPay("cod")} />
@@ -159,11 +196,16 @@ function Checkout() {
         {payment === "cod" && <p className="mt-3 text-xs font-semibold text-primary">Pay via UPI to skip the ₹10 COD fee!</p>}
       </section>
 
+      {retryCheckout && <section className="rounded-xl border p-3 text-sm"><p>Your previous checkout is saved. Retrying online payment uses its original items, delivery choices and total.</p><Button variant="outline" className="mt-2" disabled={busy} onClick={async () => {
+        setBusy(true);
+        try { const result = await confirmPayment({ data: { checkoutId: retryCheckout } }); if (result.orderId) { clear(); navigate({ to: "/order-success/$id", params: { id: result.orderId }, replace: true }); } else toast.info("Payment has not been confirmed. No order was created."); }
+        catch (error) { toast.error(error instanceof Error ? error.message : "Please retry confirmation"); } finally { setBusy(false); }
+      }}>Retry Payment Confirmation</Button></section>}
       <BillCard bill={bill} />
       {coupon && bill.couponError && <p className="text-xs text-destructive">Coupon not applied: {bill.couponError}</p>}
 
-      <Button className="h-12 w-full text-base font-bold" disabled={busy || payment === "razorpay" || !doorstep || !!bill.couponError} onClick={place}>
-        {payment === "razorpay" ? "Online payments not set up yet" : busy ? "Placing order…" : `Place Order · ${inr(bill.grandTotal)}`}
+      <Button className="h-12 w-full text-base font-bold" disabled={busy || (payment === "razorpay" && !paymentStatus.data?.ready) || !doorstep || !!bill.couponError} onClick={place}>
+        {busy ? "Confirming order…" : payment === "razorpay" ? paymentStatus.data?.ready ? retryCheckout ? "Resume Saved Razorpay Checkout" : `Pay Securely · ${inr(bill.grandTotal)}` : "Online payments not set up yet" : `Place Order · ${inr(bill.grandTotal)}`}
       </Button>
     </div>
   );

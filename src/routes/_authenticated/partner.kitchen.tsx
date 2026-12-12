@@ -3,6 +3,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { KitchenApprovalBadge } from "@/components/KitchenApprovalBadge";
+import { useKitchenApproval } from "@/lib/useKitchenApproval";
 import { useRoles } from "@/lib/auth";
 import { inr } from "@/lib/pricing";
 import type { OrderItem } from "@/lib/constants";
@@ -27,6 +29,7 @@ const NEXT: Record<string, string> = { Placed: "Preparing", Preparing: "Out for 
 function KitchenPartner() {
   const { user } = Route.useRouteContext();
   const roles = useRoles(user.id);
+  const applications = useKitchenApproval(user.id);
   const qc = useQueryClient();
   const [prepTimes, setPrepTimes] = useState<Record<string, number>>({});
   const [advancing, setAdvancing] = useState<string | null>(null);
@@ -76,6 +79,7 @@ function KitchenPartner() {
   if (!kitchens.data?.length) {
     return (
       <div className="p-8 text-center">
+        {applications.data?.map(a => <div key={a.id} className="mb-3"><h2 className="font-bold">{a.name}</h2><KitchenApprovalBadge status={a.status} /></div>)}
         <p className="font-semibold">No approved kitchen yet</p>
         <p className="mt-1 text-sm text-muted-foreground">Register your kitchen. Once the admin approves it, you can manage it here.</p>
         <Button asChild className="mt-4"><Link to="/partner/register">Register Your Kitchen</Link></Button>
@@ -130,6 +134,8 @@ function KitchenPartner() {
   return (
     <div className="space-y-4 p-4">
       <h1 className="text-xl font-extrabold">Kitchen Partner</h1>
+      {k && <KitchenApprovalBadge status={k.status} />}
+      {applications.data?.filter(a => a.status !== "approved").map(a => <div key={a.id}><p className="text-sm font-semibold">{a.name}</p><KitchenApprovalBadge status={a.status} /></div>)}
       <select aria-label="Select kitchen" value={sel ?? ""} onChange={(e) => setSel(e.target.value)} className="h-10 w-full rounded-md border bg-card px-3 text-sm font-semibold">
         {kitchens.data.map((x) => <option key={x.id} value={x.id}>{x.name} · {x.area}</option>)}
       </select>

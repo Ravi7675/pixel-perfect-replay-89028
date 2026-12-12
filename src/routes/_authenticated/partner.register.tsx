@@ -2,6 +2,9 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { KitchenApprovalBadge } from "@/components/KitchenApprovalBadge";
+import { useKitchenApproval } from "@/lib/useKitchenApproval";
+import { useQueryClient } from "@tanstack/react-query";
 import { AREAS } from "@/lib/constants";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,6 +18,8 @@ export const Route = createFileRoute("/_authenticated/partner/register")({
 
 function Register() {
   const { user } = Route.useRouteContext();
+  const applications = useKitchenApproval(user.id);
+  const qc = useQueryClient();
   const [done, setDone] = useState(false);
   const [f, setF] = useState({ name: "", area: "Whitefield", phone: "", veg: "veg", fssai: "", menu: "", cuisine: "" });
   const submit = async (e: React.FormEvent) => {
@@ -25,14 +30,16 @@ function Register() {
       fssai_number: f.fssai, menu_details: f.menu, cuisine: f.cuisine || "Home-style", status: "pending", is_open: false,
     });
     if (error) return void toast.error(error.message);
+    toast.success("Kitchen application submitted — Pending Admin Review");
+    qc.invalidateQueries({ queryKey: ["kitchen-applications", user.id] });
     setDone(true);
   };
-  if (done) return (
+  if (done || applications.data?.length) return (
     <div className="p-8 text-center">
-      <div className="text-5xl" aria-hidden>🧑‍🍳</div>
-      <h1 className="mt-3 text-xl font-bold">Submitted — Pending Approval</h1>
+      {applications.data?.length ? applications.data.map(k => <div key={k.id} className="mb-3"><h2 className="font-bold">{k.name}</h2><KitchenApprovalBadge status={k.status} /></div>) : <KitchenApprovalBadge status="pending" />}
+      <h1 className="mt-3 text-xl font-bold">Your Kitchen Application</h1>
       <p className="mt-1 text-sm text-muted-foreground">We'll review your kitchen soon. Once approved you can manage it from Kitchen Partner View.</p>
-      <Link to="/account" className="mt-4 inline-block font-semibold text-primary">Back to Account</Link>
+      <Link to="/partner/kitchen" className="mt-4 inline-block font-semibold text-primary">Kitchen Partner View</Link>
     </div>
   );
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });

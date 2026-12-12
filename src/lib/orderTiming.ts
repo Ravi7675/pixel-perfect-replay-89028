@@ -34,3 +34,7 @@ export function etaRemaining(order: TimedOrder, now: Date) {
   if (order.status === "Out for Delivery") target = Math.max(scheduled ?? 0, new Date(order.out_for_delivery_at ?? order.created_at).getTime() + 15 * 60000);
   return Math.max(0, Math.ceil((target - now.getTime()) / 1000));
 }
+export function cancellationClosedMessage(order: Pick<TimedOrder, "status" | "scheduled_date">) {
+  if (order.status === "Placed") return order.scheduled_date ? "Scheduled cancellation window closed (Order locked for kitchen prep)" : "2-minute cancellation window closed (Order locked for kitchen prep)";
+  return "Kitchen has started preparing your fresh meal — cancellation is closed";
+}

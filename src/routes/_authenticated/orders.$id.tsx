@@ -10,7 +10,7 @@ import { ORDER_STEPS, type OrderItem } from "@/lib/constants";
 import { VegMark } from "@/components/VegMark";
 import { Button } from "@/components/ui/button";
 import { ScheduledBadge } from "@/components/ScheduledBadge";
-import { cancellationRemaining, countdown, etaRemaining, useOrderClock } from "@/lib/orderTiming";
+import { cancellationClosedMessage, cancellationRemaining, countdown, etaRemaining, useOrderClock } from "@/lib/orderTiming";
 import { GATE_DROP_NOTE } from "@/lib/orderPreferences";
 
 export const Route = createFileRoute("/_authenticated/orders/$id")({
@@ -108,7 +108,7 @@ function Track() {
         <Button variant="outline" asChild><a href="tel:+918041000000"><Phone className="h-4 w-4" /> Support</a></Button>
       </div>
 
-      {o.status !== "Cancelled" && o.status !== "Delivered" && (cancellationSeconds > 0 ? <Button variant="destructive" className="h-auto min-h-12 w-full whitespace-normal py-3 text-center text-sm" disabled={cancelling} onClick={cancel}>{cancelling ? "Cancelling…" : o.scheduled_date ? `Cancel Order (${countdown(cancellationSeconds)} left — free cancellation until 60 mins before delivery)` : `Cancel Order (${countdown(cancellationSeconds)} left)`}</Button> : <p className="rounded-md bg-muted p-3 text-sm font-semibold">Kitchen has started preparing your meal — cancellation is closed</p>)}
+      {o.status !== "Cancelled" && o.status !== "Delivered" && (cancellationSeconds > 0 ? <Button variant="destructive" className="h-auto min-h-12 w-full whitespace-normal py-3 text-center text-sm" disabled={cancelling} onClick={cancel}>{cancelling ? "Cancelling…" : o.scheduled_date ? `Cancel Order (${countdown(cancellationSeconds)} left — free cancellation until 60 mins before delivery)` : `Cancel Order (${countdown(cancellationSeconds)} left)`}</Button> : <p className="rounded-md bg-muted p-3 text-sm font-semibold">{cancellationClosedMessage(o)}</p>)}
 
       {o.status === "Delivered" && (
         <section className="space-y-3 rounded-2xl border bg-card p-4">

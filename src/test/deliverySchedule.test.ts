@@ -12,15 +12,15 @@ describe("delivery schedules", () => {
     expect(paymentForSchedule(true, "cod")).toBe("razorpay");
     expect(paymentForSchedule(false, "cod")).toBe("cod");
   });
-  it("offers 15-minute times from 7 AM through 11 PM", () => {
-    expect(DELIVERY_TIMES).toHaveLength(65);
+  it("offers 30-minute windows from 7 AM through tonight’s 2:30 AM", () => {
+    expect(DELIVERY_TIMES).toHaveLength(40);
     expect(DELIVERY_TIMES[0]).toBe("07:00");
-    expect(DELIVERY_TIMES[1]).toBe("07:15");
-    expect(DELIVERY_TIMES.at(-1)).toBe("23:00");
+    expect(DELIVERY_TIMES[1]).toBe("07:30");
+    expect(DELIVERY_TIMES.at(-1)).toBe("02:30");
   });
   it("requires today's times to be at least 45 minutes ahead", () => {
     expect(timeAvailable("2026-12-10", "10:00", now)).toBe(false);
-    expect(timeAvailable("2026-12-10", "10:15", now)).toBe(true);
+    expect(timeAvailable("2026-12-10", "10:30", now)).toBe(true);
   });
   it("accepts tomorrow only within the allowed range and interval", () => {
     expect(timeAvailable("2026-12-11", "07:00", now)).toBe(true);

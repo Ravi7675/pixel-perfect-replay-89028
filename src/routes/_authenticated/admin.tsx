@@ -46,6 +46,9 @@ function Admin() {
   const update = async (id: string, patch: { status?: string; is_open?: boolean }) => {
     const { error } = await supabase.from("kitchens").update(patch).eq("id", id);
     if (error) return void toast.error(error.message);
+    if (patch.status) toast.success(patch.status === "approved" ? "Kitchen approved — Approved & Live" : "Kitchen rejected");
+    qc.invalidateQueries({ queryKey: ["kitchen-applications"] });
+    qc.invalidateQueries({ queryKey: ["my-kitchens"] });
     qc.invalidateQueries({ queryKey: ["admin-kitchens"] });
     qc.invalidateQueries({ queryKey: ["kitchens"] });
   };

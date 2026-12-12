@@ -24,6 +24,7 @@ import { Route as AuthenticatedOrdersIdRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedPartnerDeliveryRouteImport } from './routes/_authenticated/partner.delivery'
 import { Route as AuthenticatedPartnerKitchenRouteImport } from './routes/_authenticated/partner.kitchen'
 import { Route as AuthenticatedPartnerRegisterRouteImport } from './routes/_authenticated/partner.register'
+import { Route as ApiPublicRazorpayWebhookRouteImport } from './routes/api/public/razorpay-webhook'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -104,6 +105,12 @@ const AuthenticatedPartnerRegisterRoute =
     path: '/partner/register',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ApiPublicRazorpayWebhookRoute =
+  ApiPublicRazorpayWebhookRouteImport.update({
+    id: '/api/public/razorpay-webhook',
+    path: '/api/public/razorpay-webhook',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -119,6 +126,7 @@ export interface FileRoutesByFullPath {
   '/partner/delivery': typeof AuthenticatedPartnerDeliveryRoute
   '/partner/kitchen': typeof AuthenticatedPartnerKitchenRoute
   '/partner/register': typeof AuthenticatedPartnerRegisterRoute
+  '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
   '/orders/': typeof AuthenticatedOrdersIndexRoute
 }
 export interface FileRoutesByTo {
@@ -135,6 +143,7 @@ export interface FileRoutesByTo {
   '/partner/delivery': typeof AuthenticatedPartnerDeliveryRoute
   '/partner/kitchen': typeof AuthenticatedPartnerKitchenRoute
   '/partner/register': typeof AuthenticatedPartnerRegisterRoute
+  '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
   '/orders': typeof AuthenticatedOrdersIndexRoute
 }
 export interface FileRoutesById {
@@ -153,6 +162,7 @@ export interface FileRoutesById {
   '/_authenticated/partner/delivery': typeof AuthenticatedPartnerDeliveryRoute
   '/_authenticated/partner/kitchen': typeof AuthenticatedPartnerKitchenRoute
   '/_authenticated/partner/register': typeof AuthenticatedPartnerRegisterRoute
+  '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
   '/_authenticated/orders/': typeof AuthenticatedOrdersIndexRoute
 }
 export interface FileRouteTypes {
@@ -171,6 +181,7 @@ export interface FileRouteTypes {
     | '/partner/delivery'
     | '/partner/kitchen'
     | '/partner/register'
+    | '/api/public/razorpay-webhook'
     | '/orders/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -187,6 +198,7 @@ export interface FileRouteTypes {
     | '/partner/delivery'
     | '/partner/kitchen'
     | '/partner/register'
+    | '/api/public/razorpay-webhook'
     | '/orders'
   id:
     | '__root__'
@@ -204,6 +216,7 @@ export interface FileRouteTypes {
     | '/_authenticated/partner/delivery'
     | '/_authenticated/partner/kitchen'
     | '/_authenticated/partner/register'
+    | '/api/public/razorpay-webhook'
     | '/_authenticated/orders/'
   fileRoutesById: FileRoutesById
 }
@@ -213,6 +226,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   CartRoute: typeof CartRoute
   KitchenIdRoute: typeof KitchenIdRoute
+  ApiPublicRazorpayWebhookRoute: typeof ApiPublicRazorpayWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -322,6 +336,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPartnerRegisterRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/razorpay-webhook': {
+      id: '/api/public/razorpay-webhook'
+      path: '/api/public/razorpay-webhook'
+      fullPath: '/api/public/razorpay-webhook'
+      preLoaderRoute: typeof ApiPublicRazorpayWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -360,6 +381,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   CartRoute: CartRoute,
   KitchenIdRoute: KitchenIdRoute,
+  ApiPublicRazorpayWebhookRoute: ApiPublicRazorpayWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

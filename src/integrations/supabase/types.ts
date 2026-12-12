@@ -175,6 +175,8 @@ export type Database = {
           prep_time_mins: number
           preparing_at: string | null
           rating: number | null
+          razorpay_order_id: string | null
+          razorpay_payment_id: string | null
           scheduled_date: string | null
           scheduled_time: string | null
           status: string
@@ -207,6 +209,8 @@ export type Database = {
           prep_time_mins?: number
           preparing_at?: string | null
           rating?: number | null
+          razorpay_order_id?: string | null
+          razorpay_payment_id?: string | null
           scheduled_date?: string | null
           scheduled_time?: string | null
           status?: string
@@ -238,6 +242,8 @@ export type Database = {
           prep_time_mins?: number
           preparing_at?: string | null
           rating?: number | null
+          razorpay_order_id?: string | null
+          razorpay_payment_id?: string | null
           scheduled_date?: string | null
           scheduled_time?: string | null
           status?: string
@@ -249,6 +255,45 @@ export type Database = {
             columns: ["kitchen_id"]
             isOneToOne: false
             referencedRelation: "kitchens"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payment_checkouts: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          order_id: string | null
+          razorpay_order_id: string | null
+          snapshot: NonNullable<Json>
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          order_id?: string | null
+          razorpay_order_id?: string | null
+          snapshot: NonNullable<Json>
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          order_id?: string | null
+          razorpay_order_id?: string | null
+          snapshot?: NonNullable<Json>
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_checkouts_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
             referencedColumns: ["id"]
           },
         ]
@@ -299,6 +344,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      complete_online_checkout: {
+        Args: {
+          _amount: number
+          _checkout_id: string
+          _payment_id: string
+          _razorpay_order_id: string
+        }
+        Returns: string
+      }
       coupon_uses_left: { Args: Record<PropertyKey, never>; Returns: number }
       grant_delivery_role: { Args: { _email: string }; Returns: undefined }
       has_role: {
@@ -345,6 +399,20 @@ export type Database = {
           _items: Json
           _kitchen_id: string
           _payment_method: string
+          _scheduled_date?: string
+          _scheduled_time?: string
+        }
+        Returns: string
+      }
+      prepare_online_checkout: {
+        Args: {
+          _cooking: string
+          _coupon: string
+          _delivery_instr: string
+          _doorstep_id: string
+          _gate_drop?: boolean
+          _items: Json
+          _kitchen_id: string
           _scheduled_date?: string
           _scheduled_time?: string
         }

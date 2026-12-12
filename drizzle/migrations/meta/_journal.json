@@ -43,6 +43,13 @@
       "when": 1797005748207,
       "tag": "0005_thirty_minute_windows_round_coupon",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797054839657,
+      "tag": "0006_payment_first_checkout",
+      "breakpoints": true
     }
   ]
 }
