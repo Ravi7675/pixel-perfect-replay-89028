@@ -89,7 +89,7 @@ function Checkout() {
   }
 
   const place = async () => {
-    if (!doorstep) return void toast.error("Add a delivery address first");
+    if (!doorstep) return void toast.error("Please enter Address");
     if (payment === "razorpay" && !paymentStatus.data?.ready) return void toast.error("Online payments are not set up yet");
     if (scheduled && (!now || !timeAvailable(date, time, now))) return void toast.error("Choose a window starting at least 45 minutes from now");
     if (bill.couponError) return void toast.error(bill.couponError);
@@ -204,7 +204,11 @@ function Checkout() {
       <BillCard bill={bill} />
       {coupon && bill.couponError && <p className="text-xs text-destructive">Coupon not applied: {bill.couponError}</p>}
 
-      <Button className="h-12 w-full text-base font-bold" disabled={busy || (payment === "razorpay" && !paymentStatus.data?.ready) || !doorstep || !!bill.couponError} onClick={place}>
+      {!doorstep && <div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-destructive bg-destructive/10 p-3">
+        <p className="text-sm font-semibold text-destructive">Please enter Address</p>
+        <Link to="/doorsteps" className="shrink-0 rounded-md border border-primary px-3 py-2 text-sm font-semibold text-primary">+ Add Address</Link>
+      </div>}
+      <Button className="h-12 w-full text-base font-bold" disabled={busy || (payment === "razorpay" && !paymentStatus.data?.ready) || !!bill.couponError} onClick={place}>
         {busy ? "Confirming order…" : payment === "razorpay" ? paymentStatus.data?.ready ? retryCheckout ? "Resume Saved Razorpay Checkout" : `Pay Securely · ${inr(bill.grandTotal)}` : "Online payments not set up yet" : `Place Order · ${inr(bill.grandTotal)}`}
       </Button>
     </div>

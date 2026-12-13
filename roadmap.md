@@ -2,4 +2,5 @@
 - [x] Add first-visit geolocation matching for Marathahalli, Whitefield, Koramangala, Indiranagar, and HSR Layout.
 - [x] Save the selected area and default to Marathahalli when permission is denied or the customer is outside Bengaluru.
 - [x] Verify automatic, denied, outside-Bengaluru, and saved-area behavior in the preview.
-- [ ] Second requested update — waiting for the user’s details.
+- [x] Show the missing-address alert and Add Address shortcut above checkout submission, with the exact toast on submission.
+- [x] Verify missing-address and selected-address checkout behavior with a test customer; no order or payment submitted.
