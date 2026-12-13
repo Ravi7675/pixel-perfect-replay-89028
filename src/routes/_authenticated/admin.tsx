@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useRoles } from "@/lib/auth";
 import { ADMIN_EMAIL } from "@/lib/constants";
 import { inr } from "@/lib/pricing";
+import { kitchenConfirmationDelayed, useOrderClock } from "@/lib/orderTiming";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -17,6 +18,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
 
 function Admin() {
   const { user } = Route.useRouteContext();
+  const now = useOrderClock();
   const roles = useRoles(user.id);
   const qc = useQueryClient();
   const ok = roles.data?.isAdmin && user.email?.toLowerCase() === ADMIN_EMAIL;
@@ -24,7 +26,7 @@ function Admin() {
   const orders = useQuery({
     queryKey: ["admin-orders"], enabled: !!ok,
     queryFn: async () => {
-      const { data, error } = await supabase.from("orders").select("status, grand_total, platform_fee");
+      const { data, error } = await supabase.from("orders").select("id, created_at, kitchen_id, status, grand_total, platform_fee");
       if (error) throw error;
       return data;
     },
@@ -43,6 +45,7 @@ function Admin() {
   const live = orders.data?.filter((o) => o.status !== "Cancelled") ?? [];
   const gross = live.reduce((s, o) => s + o.grand_total, 0);
   const platform = live.filter((o) => o.status === "Delivered").reduce((s, o) => s + o.platform_fee, 0);
+  const delayedOrders = orders.data?.filter((o) => kitchenConfirmationDelayed(o, now)).sort((a, b) => a.created_at.localeCompare(b.created_at)) ?? [];
   const update = async (id: string, patch: { status?: string; is_open?: boolean }) => {
     const { error } = await supabase.from("kitchens").update(patch).eq("id", id);
     if (error) return void toast.error(error.message);
@@ -70,6 +73,17 @@ function Admin() {
           <div key={l} className="rounded-2xl border bg-card p-3"><p className="text-[11px] text-muted-foreground">{l}</p><p className="text-lg font-extrabold">{v}</p></div>
         ))}
       </div>
+      <section className="space-y-2" aria-label="Delayed kitchen confirmations">
+        <h2 className="font-bold">Delayed Kitchen Confirmation ({delayedOrders.length})</h2>
+        {delayedOrders.length === 0 && <p className="text-sm text-muted-foreground">No unaccepted orders older than 15 minutes.</p>}
+        {delayedOrders.map((o) => (
+          <div key={o.id} role="alert" className="rounded-2xl border border-destructive bg-destructive/10 p-4 text-sm">
+            <p className="font-bold text-destructive">Delayed — Kitchen confirmation pending</p>
+            <p className="mt-1 font-semibold">#{o.id.slice(0, 8).toUpperCase()} · {kitchens.data?.find((k) => k.id === o.kitchen_id)?.name ?? "Kitchen"}</p>
+            <p className="text-xs text-muted-foreground">Placed {Math.floor((now.getTime() - new Date(o.created_at).getTime()) / 60000)} mins ago · {inr(o.grand_total)}</p>
+          </div>
+        ))}
+      </section>
       <section className="space-y-2">
         <h2 className="font-bold">Pending Approval ({pending.length})</h2>
         {pending.length === 0 && <p className="text-sm text-muted-foreground">Nothing waiting.</p>}

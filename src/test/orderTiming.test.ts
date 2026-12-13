@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cancellationRemaining, etaRemaining, PREP_TIMES, type TimedOrder } from "@/lib/orderTiming";
+import { cancellationRemaining, etaRemaining, kitchenConfirmationDelayed, PREP_TIMES, type TimedOrder } from "@/lib/orderTiming";
 
 const order: TimedOrder = { status: "Placed", created_at: "2026-12-10T10:00:00Z", scheduled_date: null, scheduled_time: null, meal_slot: null, prep_time_mins: 20, preparing_at: null, out_for_delivery_at: null };
 describe("customer cancellation", () => {
@@ -14,6 +14,15 @@ describe("customer cancellation", () => {
     const scheduled = { ...order, scheduled_date: "2026-12-10", scheduled_time: "19:00:00" };
     expect(cancellationRemaining(scheduled, new Date("2026-12-10T12:29:00Z"))).toBe(60);
     expect(cancellationRemaining(scheduled, new Date("2026-12-10T12:30:01Z"))).toBe(0);
+  });
+});
+describe("kitchen acceptance safeguard", () => {
+  it("flags a Placed order only after more than 15 minutes", () => {
+    expect(kitchenConfirmationDelayed(order, new Date("2026-12-10T10:15:00Z"))).toBe(false);
+    expect(kitchenConfirmationDelayed(order, new Date("2026-12-10T10:15:00.001Z"))).toBe(true);
+  });
+  it("stops flagging the order after the kitchen accepts it", () => {
+    expect(kitchenConfirmationDelayed({ ...order, status: "Preparing" }, new Date("2026-12-10T10:16:00Z"))).toBe(false);
   });
 });
 describe("live stage estimates", () => {

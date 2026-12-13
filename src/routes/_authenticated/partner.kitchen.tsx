@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScheduledBadge } from "@/components/ScheduledBadge";
-import { PREP_TIMES } from "@/lib/orderTiming";
+import { kitchenConfirmationDelayed, PREP_TIMES, useOrderClock } from "@/lib/orderTiming";
 import { GATE_DROP_NOTE } from "@/lib/orderPreferences";
 
 export const Route = createFileRoute("/_authenticated/partner/kitchen")({
@@ -28,6 +28,7 @@ const NEXT: Record<string, string> = { Placed: "Preparing", Preparing: "Out for 
 
 function KitchenPartner() {
   const { user } = Route.useRouteContext();
+  const now = useOrderClock();
   const roles = useRoles(user.id);
   const applications = useKitchenApproval(user.id);
   const qc = useQueryClient();
@@ -156,9 +157,10 @@ function KitchenPartner() {
           {active.map((o) => {
             const items = o.items as unknown as OrderItem[];
             const next = NEXT[o.status];
+            const delayed = kitchenConfirmationDelayed(o, now);
             return (
-              <div key={o.id} className="space-y-2 rounded-2xl border bg-card p-4 text-sm">
-                <div className="flex justify-between"><span className="font-bold">#{o.id.slice(0, 8).toUpperCase()}</span><span className="rounded-full bg-accent px-2 text-xs font-semibold text-accent-foreground">{o.status}</span></div>
+              <div key={o.id} className={`space-y-2 rounded-2xl border p-4 text-sm ${delayed ? "border-destructive bg-destructive/10" : "bg-card"}`}>
+                <div className="flex justify-between"><span className="font-bold">#{o.id.slice(0, 8).toUpperCase()}</span><span className={`rounded-full px-2 text-xs font-semibold ${delayed ? "bg-destructive text-destructive-foreground" : "bg-accent text-accent-foreground"}`}>{delayed ? "Delayed — confirmation pending" : o.status}</span></div>
                 <ScheduledBadge date={o.scheduled_date} slot={o.meal_slot} time={o.scheduled_time} />
                 {o.gate_drop && <p className="text-xs font-semibold">Gate Drop: {GATE_DROP_NOTE}</p>}
                 <p>{items.map((i) => `${i.qty}× ${i.name}`).join(", ")}</p>

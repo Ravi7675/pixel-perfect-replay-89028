@@ -10,7 +10,7 @@ import { ORDER_STEPS, type OrderItem } from "@/lib/constants";
 import { VegMark } from "@/components/VegMark";
 import { Button } from "@/components/ui/button";
 import { ScheduledBadge } from "@/components/ScheduledBadge";
-import { cancellationClosedMessage, cancellationRemaining, countdown, etaRemaining, useOrderClock } from "@/lib/orderTiming";
+import { cancellationClosedMessage, cancellationRemaining, countdown, etaRemaining, kitchenConfirmationDelayed, useOrderClock } from "@/lib/orderTiming";
 import { GATE_DROP_NOTE } from "@/lib/orderPreferences";
 
 export const Route = createFileRoute("/_authenticated/orders/$id")({
@@ -75,6 +75,12 @@ function Track() {
         <p className="text-xs text-muted-foreground">Order #{o.id.slice(0, 8).toUpperCase()}</p>
         <h1 className="text-xl font-extrabold">{o.kitchens?.name}</h1>
         <ScheduledBadge date={o.scheduled_date} slot={o.meal_slot} time={o.scheduled_time} />
+        {o.status === "Placed" && (
+          <div className="mt-3" aria-live="polite">
+            <p className="text-sm font-semibold">Waiting for kitchen confirmation...</p>
+            {kitchenConfirmationDelayed(o, now) && <p role="alert" className="mt-2 inline-flex rounded-full bg-destructive/10 px-3 py-1 text-xs font-bold text-destructive">Delayed — Kitchen confirmation pending (Call Support or Cancel)</p>}
+          </div>
+        )}
       </div>
 
       {o.status !== "Delivered" && o.status !== "Cancelled" && <div className="border-y py-3" aria-live="polite"><p className="text-sm font-semibold">{eta > 0 ? `Estimated arrival in ${Math.ceil(eta / 60)} mins` : "Your meal is taking a little longer — waiting for the next update"}</p><p className="text-xs text-muted-foreground">{o.status === "Preparing" ? `Kitchen preparation: ${o.prep_time_mins} mins` : o.scheduled_date ? "Scheduled delivery" : "Live delivery estimate"}</p></div>}

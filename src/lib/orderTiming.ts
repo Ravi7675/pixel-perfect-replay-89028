@@ -12,6 +12,10 @@ export function useOrderClock() {
   useEffect(() => { const timer = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(timer); }, []);
   return now;
 }
+export const KITCHEN_CONFIRMATION_LIMIT_MS = 15 * 60 * 1000;
+export function kitchenConfirmationDelayed(order: Pick<TimedOrder, "status" | "created_at">, now: Date) {
+  return order.status === "Placed" && now.getTime() - new Date(order.created_at).getTime() > KITCHEN_CONFIRMATION_LIMIT_MS;
+}
 export function scheduledInstant(order: Pick<TimedOrder, "scheduled_date" | "scheduled_time" | "meal_slot">) {
   const legacy: Record<string, string> = { breakfast: "08:00", lunch: "12:30", dinner: "19:30" };
   const time = order.scheduled_time ?? legacy[order.meal_slot ?? ""];
