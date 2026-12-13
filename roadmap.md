@@ -1,7 +1,5 @@
 # Current TiffinBlend updates
-- [ ] Live Razorpay checkout with server-priced checkout attempts and payment-confirmed order creation.
-- [ ] Correct cancellation-closed messages without changing cancellation limits.
-- [ ] Live application badges on registration and kitchen dashboard, plus admin confirmation toasts.
-- [ ] Run payment-rule tests and check the affected screens.
-- [ ] Real live payment verification requires a customer-approved payment; do not charge during automated checks.
-- [ ] Live SMS delivery still requires an SMS provider.
+- [x] Add first-visit geolocation matching for Marathahalli, Whitefield, Koramangala, Indiranagar, and HSR Layout.
+- [x] Save the selected area and default to Marathahalli when permission is denied or the customer is outside Bengaluru.
+- [x] Verify automatic, denied, outside-Bengaluru, and saved-area behavior in the preview.
+- [ ] Second requested update — waiting for the user’s details.

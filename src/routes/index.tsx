@@ -1,8 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { z } from "zod";
 import { MapPin, Search, Star, Clock } from "lucide-react";
 import { AREAS } from "@/lib/constants";
+import { AREA_STORAGE_KEY, areaFromCoordinates, DEFAULT_AREA, savedArea } from "@/lib/customerLocation";
 import { kitchensQuery } from "@/lib/queries";
 import { inr } from "@/lib/pricing";
 import { VegMark } from "@/components/VegMark";
@@ -38,9 +40,52 @@ export const Route = createFileRoute("/")({
 });
 
 function Home() {
-  const { area = "Whitefield", q = "", f = "" } = Route.useSearch();
+  const { area = DEFAULT_AREA, q = "", f = "" } = Route.useSearch();
   const navigate = Route.useNavigate();
   const { data: kitchens } = useSuspenseQuery(kitchensQuery());
+
+  useEffect(() => {
+    let cancelled = false;
+    const selectArea = (nextArea: string) => {
+      if (cancelled) return;
+      try {
+        localStorage.setItem(AREA_STORAGE_KEY, nextArea);
+      } catch {
+        // Location selection still works when browser storage is unavailable.
+      }
+      void navigate({ to: ".", search: (current) => ({ ...current, area: nextArea }), replace: true });
+    };
+
+    let stored: string | null = null;
+    try {
+      stored = localStorage.getItem(AREA_STORAGE_KEY);
+    } catch {
+      // Treat unavailable storage as a first visit.
+    }
+    const existing = savedArea(stored);
+    if (existing) {
+      selectArea(existing);
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    const useDefault = () => selectArea(DEFAULT_AREA);
+    if (!navigator.geolocation) {
+      useDefault();
+    } else {
+      navigator.geolocation.getCurrentPosition(
+        ({ coords }) => selectArea(areaFromCoordinates(coords.latitude, coords.longitude)),
+        useDefault,
+        { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 },
+      );
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [navigate]);
+
   const filters = f ? f.split(",") : [];
   const toggle = (id: string) => {
     const next = filters.includes(id) ? filters.filter((x) => x !== id) : [...filters.filter((x) => !(id === "veg" && x === "nonveg") && !(id === "nonveg" && x === "veg")), id];
@@ -73,7 +118,15 @@ function Home() {
               <select
                 aria-label="Delivery area"
                 value={area}
-                onChange={(e) => navigate({ to: ".", search: (p) => ({ ...p, area: e.target.value }), replace: true })}
+                onChange={(e) => {
+                  const nextArea = e.target.value;
+                  try {
+                    localStorage.setItem(AREA_STORAGE_KEY, nextArea);
+                  } catch {
+                    // Keep the selector usable when browser storage is unavailable.
+                  }
+                  navigate({ to: ".", search: (p) => ({ ...p, area: nextArea }), replace: true });
+                }}
                 className="bg-transparent font-semibold outline-hidden [&>option]:text-foreground"
               >
                 {AREAS.map((a) => (
