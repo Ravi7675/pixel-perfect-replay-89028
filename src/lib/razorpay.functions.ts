@@ -13,7 +13,12 @@ export const razorpayStatus = createServerFn({ method: "GET" }).middleware([requ
 export const beginOnlineCheckout = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(d => checkoutSchema.parse(d)).handler(async ({ data, context }) => {
   const { paymentReady, razorpay } = await import("./razorpay.server");
   if (!paymentReady()) throw new Error("Razorpay payments are not set up yet");
-  const { data: checkoutId, error } = await context.supabase.rpc("prepare_online_checkout", data);
+  const { _scheduled_date, _scheduled_time, ...checkoutInput } = data;
+  const { data: checkoutId, error } = await context.supabase.rpc("prepare_online_checkout", {
+    ...checkoutInput,
+    ...(_scheduled_date !== undefined ? { _scheduled_date } : {}),
+    ...(_scheduled_time !== undefined ? { _scheduled_time } : {}),
+  });
   if (error) throw new Error(error.message);
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data: attempt, error: readError } = await supabaseAdmin.from("payment_checkouts").select("amount").eq("id", checkoutId).eq("user_id", context.userId).single();
