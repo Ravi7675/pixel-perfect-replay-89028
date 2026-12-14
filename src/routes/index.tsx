@@ -108,7 +108,7 @@ function Home() {
 
   return (
     <div>
-      <header className="sticky top-0 z-30 bg-primary px-4 pb-4 pt-3 text-primary-foreground shadow-md">
+      <header className="daily-primary sticky top-0 z-30 px-4 pb-4 pt-3 text-primary-foreground shadow-md">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="text-lg font-extrabold tracking-tight">TiffinBlend</p>

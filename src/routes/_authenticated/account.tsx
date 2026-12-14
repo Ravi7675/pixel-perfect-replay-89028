@@ -41,7 +41,7 @@ function Account() {
 
   return (
     <div className="space-y-4 p-4">
-      <div className="rounded-2xl bg-primary p-5 text-primary-foreground">
+      <div className="daily-primary rounded-2xl bg-primary p-5 text-primary-foreground">
         <p className="text-xl font-extrabold">{profile.data?.full_name || "Hello!"}</p>
         <p className="text-sm opacity-90">{user.email}</p>
         {profile.data?.phone && <p className="text-sm opacity-90">{profile.data.phone}</p>}

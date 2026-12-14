@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { CartProvider } from "@/lib/cart";
 import { BottomNav } from "@/components/BottomNav";
+import { useDailyTheme } from "@/lib/dailyTheme";
 import { supabase } from "@/integrations/supabase/client";
 
 import appCss from "../styles.css?url";
@@ -125,6 +126,7 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 function RootComponent() {
+  useDailyTheme();
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
   useEffect(() => {
