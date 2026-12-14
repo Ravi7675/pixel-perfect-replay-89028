@@ -169,66 +169,59 @@
   }
 }
 
-/* Exact requested weekday hues, shaded only enough for readable white text.
- * Food, rating, success and scheduled tokens deliberately remain independent. */
-:root[data-day-theme="coral-marigold"] {
-  --daily-start: oklch(0.5858377 0.2220424 17.5846284); /* #E11D48 */
-  --daily-end: oklch(0.7048713 0.1867211 47.6044209); /* #F97316 */
-  --daily-shade: 24%;
-}
+/* Bright daily brand accents; food and order-status colors stay independent. */
 
 :root,
 :root[data-day-theme="saffron"] {
-  --daily-start: oklch(0.6490609 0.1890957 43.5489152); /* #E85D04 */
-  --daily-end: oklch(0.7363122 0.1697058 61.1175050); /* #F48C06 */
-  --daily-shade: 30%;
+  --daily-start: oklch(0.7283363 0.1802023 52.1282021); /* #FC8019 */
+  --daily-end: oklch(0.7850684 0.1539985 60.6875362); /* #FF9F43 */
 }
 
 :root[data-day-theme="terracotta"] {
-  --daily-start: oklch(0.5781349 0.1647060 33.5043028); /* #C84B31 */
-  --daily-end: oklch(0.6606459 0.1538083 34.6081075); /* #E06A4E */
-  --daily-shade: 17%;
+  --daily-start: oklch(0.6033986 0.2061518 22.2875945); /* #E23744 */
+  --daily-end: oklch(0.6906446 0.1998250 19.5876351); /* #FF5A67 */
 }
 
 :root[data-day-theme="curry-leaf"] {
-  --daily-start: oklch(0.4758368 0.0776758 162.1631317); /* #2D6A4F */
-  --daily-end: oklch(0.5955698 0.0984759 161.3875251); /* #40916C */
-  --daily-shade: 11%;
+  --daily-start: oklch(0.6958731 0.1490741 162.4796021); /* #10B981 */
+  --daily-end: oklch(0.7729444 0.1534904 163.2230751); /* #34D399 */
 }
 
 :root[data-day-theme="turmeric"] {
-  --daily-start: oklch(0.6658398 0.1574222 58.3183404); /* #D97706 */
-  --daily-end: oklch(0.7685904 0.1646594 70.0803902); /* #F59E0B */
-  --daily-shade: 34%;
+  --daily-start: oklch(0.7685904 0.1646594 70.0803902); /* #F59E0B */
+  --daily-end: oklch(0.8368606 0.1644216 84.4286280); /* #FBBF24 */
 }
 
 :root[data-day-theme="jamun"] {
-  --daily-start: oklch(0.4906665 0.2412317 292.5809394); /* #6D28D9 */
-  --daily-end: oklch(0.6056308 0.2189151 292.7172250); /* #8B5CF6 */
-  --daily-shade: 5%;
+  --daily-start: oklch(0.5854043 0.2040553 277.1172919); /* #6366F1 */
+  --daily-end: oklch(0.6801126 0.1583025 276.9349020); /* #818CF8 */
 }
 
 :root[data-day-theme="cinnamon"] {
-  --daily-start: oklch(0.4697989 0.1430473 37.3035109); /* #9A3412 */
-  --daily-end: oklch(0.5534275 0.1738648 38.4022156); /* #C2410C */
-  --daily-shade: 0%;
+  --daily-start: oklch(0.6450321 0.2154031 16.4393003); /* #F43F5E */
+  --daily-end: oklch(0.7191861 0.1689836 13.4279928); /* #FB7185 */
+}
+
+:root[data-day-theme="coral-marigold"] {
+  --daily-start: oklch(0.6460720 0.1943266 41.1157788); /* #EA580C */
+  --daily-end: oklch(0.7048713 0.1867211 47.6044209); /* #F97316 */
 }
 
 html:root {
-  --daily-readable-start: color-mix(in srgb, oklch(0 0 0) var(--daily-shade), var(--daily-start));
-  --daily-readable-end: color-mix(in srgb, oklch(0 0 0) var(--daily-shade), var(--daily-end));
-  --primary: var(--daily-readable-start);
+  --primary: var(--daily-start);
   --primary-foreground: oklch(1 0 0);
-  --ring: var(--daily-readable-start);
+  --ring: var(--daily-start);
   --accent: color-mix(in oklch, var(--daily-start) 10%, oklch(1 0 0));
-  --accent-foreground: var(--daily-readable-start);
+  --accent-foreground: color-mix(in oklch, var(--daily-start) 65%, var(--foreground));
+  --daily-text-shadow: 0 1px 2px oklch(0 0 0 / 22%);
 }
 
 @utility daily-primary {
-  background-color: var(--daily-readable-start);
-  background-image: linear-gradient(110deg in srgb, var(--daily-readable-start), var(--daily-readable-end));
-  color: oklch(1 0 0);
+  background-color: var(--daily-start);
+  background-image: linear-gradient(110deg in srgb, var(--daily-start), var(--daily-end));
+  color: var(--primary-foreground);
+  text-shadow: var(--daily-text-shadow);
   &:is(button, a):hover:not(:disabled) {
-    background-image: linear-gradient(110deg in srgb, var(--daily-readable-end), var(--daily-readable-start));
+    background-image: linear-gradient(110deg in srgb, var(--daily-end), var(--daily-start));
   }
 }

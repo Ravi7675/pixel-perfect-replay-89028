@@ -1,4 +1,7 @@
 # Current TiffinBlend updates
+- [ ] Replace darkened weekday gradients with the brighter requested accent palette.
+- [ ] Keep kitchen title details white with dark text and restrained daily accents.
+- [ ] Verify all four mobile navigation icons and full labels at narrow widths, including a populated cart.
 - [x] Add first-visit geolocation matching for Marathahalli, Whitefield, Koramangala, Indiranagar, and HSR Layout.
 - [x] Save the selected area and default to Marathahalli when permission is denied or the customer is outside Bengaluru.
 - [x] Verify automatic, denied, outside-Bengaluru, and saved-area behavior in the preview.

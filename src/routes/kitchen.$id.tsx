@@ -59,13 +59,13 @@ function KitchenPage() {
   return (
     <div>
       <FoodImage src={k.image_url} alt={`Food from ${k.name}`} className="h-44 w-full" />
-      <div className="daily-primary px-4 pb-5 pt-3 text-primary-foreground">
-        <Link to="/" className="inline-flex items-center gap-1 text-sm font-medium"><ArrowLeft className="h-4 w-4" /> Back</Link>
+      <div className="border-b border-t-2 border-b-border border-t-primary bg-card px-4 pb-5 pt-3 text-card-foreground">
+        <Link to="/" className="inline-flex items-center gap-1 text-sm font-medium text-accent-foreground"><ArrowLeft className="h-4 w-4" /> Back</Link>
         <div className="mt-3 flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h1 className="text-2xl font-extrabold">{k.name}</h1>
-            <p className="text-sm text-primary-foreground">{k.cuisine} · {k.area}</p>
-            <p className="mt-1 flex items-center gap-1 text-xs text-primary-foreground"><Clock className="h-3 w-3" /> {k.prep_time_mins} mins</p>
+            <p className="text-sm text-muted-foreground">{k.cuisine} · {k.area}</p>
+            <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground"><Clock className="h-3 w-3" /> {k.prep_time_mins} mins</p>
           </div>
         </div>
         <div className="mt-3 flex items-center gap-2">
@@ -76,12 +76,12 @@ function KitchenPage() {
             {k.is_open ? "OPEN NOW" : "CLOSED"}
           </span>
           {k.phone && (
-            <a href={`tel:${k.phone}`} className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-primary-foreground">
+            <a href={`tel:${k.phone}`} className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-card-foreground">
               <Phone className="h-3 w-3" /> Call
             </a>
           )}
         </div>
-        {!k.is_open && <p className="mt-2 text-xs font-medium text-primary-foreground">This kitchen is closed right now. You can browse the menu.</p>}
+        {!k.is_open && <p className="mt-2 text-xs font-medium text-muted-foreground">This kitchen is closed right now. You can browse the menu.</p>}
       </div>
 
       <ul className="divide-y px-4">
@@ -101,13 +101,13 @@ function KitchenPage() {
                 <FoodImage src={d.image_url} alt={d.name} className="h-24 w-28 rounded-xl" />
                 <div className="-mt-4">
                 {inCart ? (
-                  <div className="flex items-center rounded-lg border border-primary bg-card font-bold text-primary">
+                  <div className="flex items-center rounded-lg border border-primary bg-card font-bold text-accent-foreground">
                     <button className="px-3 py-1.5" aria-label={`Remove one ${d.name}`} onClick={() => setQty(d.id, inCart.qty - 1)}>−</button>
                     <span className="w-5 text-center text-sm">{inCart.qty}</span>
                     <button className="px-3 py-1.5" aria-label={`Add one more ${d.name}`} disabled={disabled} onClick={() => onAdd(d)}>+</button>
                   </div>
                 ) : (
-                  <Button variant="outline" disabled={disabled} onClick={() => onAdd(d)} className="border-primary font-bold text-primary" aria-label={`Add ${d.name}`}>
+                  <Button variant="outline" disabled={disabled} onClick={() => onAdd(d)} className="border-primary bg-card font-bold text-accent-foreground" aria-label={`Add ${d.name}`}>
                     ADD +
                   </Button>
                 )}
@@ -119,7 +119,7 @@ function KitchenPage() {
       </ul>
 
       {count > 0 && cart?.kitchen_id === k.id && (
-        <Link to="/cart" className="daily-primary fixed inset-x-0 bottom-16 z-30 mx-auto flex max-w-md items-center justify-between rounded-xl bg-primary px-4 py-3 text-primary-foreground shadow-lg">
+        <Link to="/cart" className="fixed inset-x-0 bottom-[calc(4rem_+_env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-md items-center justify-between rounded-xl border border-primary bg-card px-4 py-3 text-accent-foreground shadow-lg">
           <span className="text-sm font-semibold">{count} item{count > 1 ? "s" : ""} · {inr(itemTotal)}</span>
           <span className="font-bold">View Cart →</span>
         </Link>

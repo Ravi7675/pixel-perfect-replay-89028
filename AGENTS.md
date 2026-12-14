@@ -38,3 +38,4 @@ use the editor.
 - Online payments use private payment_checkouts snapshots and Razorpay gateway server helpers; only the service-role completion RPC creates orders after captured INR payment verification, ensuring retries are idempotent.
 - Kitchen application status uses owner-scoped queries and filtered Realtime UPDATE subscriptions; refresh query keys after admin decisions so pending/rejected owners are not filtered out.
 - Apply weekday themes centrally through CSS semantic tokens and the root's client-only local-day hook, refreshing at local midnight and tab focus; keep food/status tokens independent so branding never changes their meaning.
+- Keep daily gradient endpoints unshaded and kitchen details on neutral cards; use a four-column, safe-area-aware bottom navigation so bright branding does not compromise mobile layout.

@@ -142,7 +142,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <CartProvider>
-        <div className="mx-auto min-h-screen max-w-md bg-background pb-20">
+        <div className="mx-auto min-h-screen max-w-md bg-background pb-[calc(5rem_+_env(safe-area-inset-bottom))]">
           <Outlet />
         </div>
         <BottomNav />
