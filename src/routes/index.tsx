@@ -2,8 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { z } from "zod";
-import { MapPin, Search, Star, Clock } from "lucide-react";
-import { AREAS } from "@/lib/constants";
+import { Search, Star, Clock } from "lucide-react";
+import { LocationPicker } from "@/components/LocationPicker";
 import { AREA_STORAGE_KEY, areaFromCoordinates, DEFAULT_AREA, savedArea } from "@/lib/customerLocation";
 import { kitchensQuery } from "@/lib/queries";
 import { inr } from "@/lib/pricing";
@@ -112,28 +112,17 @@ function Home() {
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="text-lg font-extrabold tracking-tight">TiffinBlend</p>
-            <label className="flex items-center gap-1 text-sm">
-              <MapPin className="h-4 w-4 shrink-0" />
-              <span className="sr-only">Delivery area</span>
-              <select
-                aria-label="Delivery area"
-                value={area}
-                onChange={(e) => {
-                  const nextArea = e.target.value;
-                  try {
-                    localStorage.setItem(AREA_STORAGE_KEY, nextArea);
-                  } catch {
-                    // Keep the selector usable when browser storage is unavailable.
-                  }
-                  navigate({ to: ".", search: (p) => ({ ...p, area: nextArea }), replace: true });
-                }}
-                className="bg-transparent font-semibold outline-hidden [&>option]:text-foreground"
-              >
-                {AREAS.map((a) => (
-                  <option key={a} value={a}>{a}, Bengaluru</option>
-                ))}
-              </select>
-            </label>
+            <LocationPicker
+              area={area}
+              onSelect={(nextArea) => {
+                try {
+                  localStorage.setItem(AREA_STORAGE_KEY, nextArea);
+                } catch {
+                  // Keep the picker usable when browser storage is unavailable.
+                }
+                navigate({ to: ".", search: (p) => ({ ...p, area: nextArea }), replace: true });
+              }}
+            />
           </div>
         </div>
         <div className="mt-3 flex items-center gap-2 rounded-xl bg-card px-3 py-2.5 text-foreground">
