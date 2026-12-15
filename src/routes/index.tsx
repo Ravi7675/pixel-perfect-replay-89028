@@ -3,6 +3,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { z } from "zod";
 import { Search, Star, Clock } from "lucide-react";
+import { HeaderGreeting } from "@/components/HeaderGreeting";
 import { LocationPicker } from "@/components/LocationPicker";
 import { AREA_STORAGE_KEY, areaFromCoordinates, DEFAULT_AREA, savedArea } from "@/lib/customerLocation";
 import { kitchensQuery } from "@/lib/queries";
@@ -124,6 +125,9 @@ function Home() {
               }}
             />
           </div>
+        </div>
+        <div className="mt-2">
+          <HeaderGreeting />
         </div>
         <div className="mt-3 flex items-center gap-2 rounded-xl bg-card px-3 py-2.5 text-foreground">
           <Search className="h-4 w-4 text-muted-foreground" />
