@@ -90,6 +90,44 @@ export type Database = {
         }
         Relationships: []
       }
+      geocoding_cache: {
+        Row: {
+          cache_key: string
+          expires_at: string
+          response: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          cache_key: string
+          expires_at: string
+          response: NonNullable<Json>
+        }
+        Update: {
+          cache_key?: string
+          expires_at?: string
+          response?: NonNullable<Json>
+        }
+        Relationships: []
+      }
+      geocoding_provider_state: {
+        Row: {
+          available_after: string
+          id: boolean
+          lease: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          available_after?: string
+          id?: boolean
+          lease?: string | null
+        }
+        Update: {
+          available_after?: string
+          id?: boolean
+          lease?: string | null
+        }
+        Relationships: []
+      }
       kitchens: {
         Row: {
           area: string
@@ -344,6 +382,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      acquire_geocoding_lookup: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      cache_geocoding_result: {
+        Args: { _key: string; _response: Json }
+        Returns: undefined
+      }
       complete_online_checkout: {
         Args: {
           _amount: number
@@ -354,6 +400,7 @@ export type Database = {
         Returns: string
       }
       coupon_uses_left: { Args: Record<PropertyKey, never>; Returns: number }
+      finish_geocoding_lookup: { Args: { _lease: string }; Returns: undefined }
       grant_delivery_role: { Args: { _email: string }; Returns: undefined }
       has_role: {
         Args: {

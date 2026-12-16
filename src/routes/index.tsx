@@ -1,11 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
+import { lookupLocation } from "@/lib/geocoding.functions";
+import { useCustomerPlace } from "@/lib/customerPlace";
 import { z } from "zod";
 import { Search, Star, Clock } from "lucide-react";
 import { HeaderGreeting } from "@/components/HeaderGreeting";
 import { LocationPicker } from "@/components/LocationPicker";
-import { AREA_STORAGE_KEY, areaFromCoordinates, DEFAULT_AREA, savedArea } from "@/lib/customerLocation";
+import { AREA_STORAGE_KEY, DEFAULT_AREA, savedArea, placeFromGeocode } from "@/lib/customerLocation";
 import { kitchensQuery } from "@/lib/queries";
 import { inr } from "@/lib/pricing";
 import { VegMark } from "@/components/VegMark";
@@ -44,6 +48,10 @@ function Home() {
   const { area = DEFAULT_AREA, q = "", f = "" } = Route.useSearch();
   const navigate = Route.useNavigate();
   const { data: kitchens } = useSuspenseQuery(kitchensQuery());
+  const { place, setPlace } = useCustomerPlace();
+  const lookup = useServerFn(lookupLocation);
+  const { mutateAsync: findLocation } = useMutation({ mutationFn: lookup });
+  const activeAreas = kitchens.filter((k) => k.is_open).map((k) => k.area);
 
   useEffect(() => {
     let cancelled = false;
@@ -76,7 +84,16 @@ function Home() {
       useDefault();
     } else {
       navigator.geolocation.getCurrentPosition(
-        ({ coords }) => selectArea(areaFromCoordinates(coords.latitude, coords.longitude)),
+        async ({ coords }) => {
+          try {
+            const result = await findLocation({ data: { mode: "reverse", latitude: coords.latitude, longitude: coords.longitude } });
+            if (cancelled) return;
+            const next = placeFromGeocode(result.results[0]?.address ?? {}, coords.latitude, coords.longitude, kitchens.filter((k) => k.is_open).map((k) => k.area));
+            setPlace(next);
+            selectArea(next.hub);
+            if (result.error) toast.info(result.error);
+          } catch { if (!cancelled) useDefault(); }
+        },
         useDefault,
         { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 },
       );
@@ -85,7 +102,7 @@ function Home() {
     return () => {
       cancelled = true;
     };
-  }, [navigate]);
+  }, [navigate, findLocation, setPlace, kitchens]);
 
   const filters = f ? f.split(",") : [];
   const toggle = (id: string) => {
@@ -115,13 +132,12 @@ function Home() {
             <p className="text-lg font-extrabold tracking-tight">TiffinBlend</p>
             <LocationPicker
               area={area}
-              onSelect={(nextArea) => {
-                try {
-                  localStorage.setItem(AREA_STORAGE_KEY, nextArea);
-                } catch {
-                  // Keep the picker usable when browser storage is unavailable.
-                }
-                navigate({ to: ".", search: (p) => ({ ...p, area: nextArea }), replace: true });
+              place={place}
+              activeAreas={activeAreas}
+              onSelect={(next) => {
+                setPlace(next);
+                try { localStorage.setItem(AREA_STORAGE_KEY, next.hub); } catch { /* Selection still works without storage. */ }
+                navigate({ to: ".", search: (p) => ({ ...p, area: next.hub }), replace: true });
               }}
             />
           </div>
@@ -141,6 +157,7 @@ function Home() {
         </div>
       </header>
 
+      {place?.outside && <p role="status" className="mx-4 mt-3 rounded-xl border bg-muted px-3 py-2 text-xs text-muted-foreground">Not yet live in {place.town} — browsing Marathahalli kitchens</p>}
       <div className="flex gap-2 overflow-x-auto px-4 py-3">
         {CHIPS.map((c) => (
           <button

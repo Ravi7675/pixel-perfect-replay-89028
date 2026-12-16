@@ -1,0 +1,17 @@
+CREATE TABLE public.geocoding_cache (cache_key text PRIMARY KEY, response jsonb NOT NULL, expires_at timestamptz NOT NULL);
+GRANT ALL ON public.geocoding_cache TO service_role;
+ALTER TABLE public.geocoding_cache ENABLE ROW LEVEL SECURITY;
+CREATE INDEX geocoding_cache_expiry ON public.geocoding_cache(expires_at);
+CREATE TABLE public.geocoding_provider_state (id boolean PRIMARY KEY DEFAULT true CHECK(id), lease uuid, available_after timestamptz NOT NULL DEFAULT now());
+GRANT ALL ON public.geocoding_provider_state TO service_role;
+ALTER TABLE public.geocoding_provider_state ENABLE ROW LEVEL SECURITY;
+INSERT INTO public.geocoding_provider_state(id) VALUES(true);
+CREATE FUNCTION public.acquire_geocoding_lookup() RETURNS uuid LANGUAGE plpgsql SET search_path = public AS $$ DECLARE token uuid; BEGIN UPDATE public.geocoding_provider_state SET lease = gen_random_uuid(), available_after = clock_timestamp() + interval '30 seconds' WHERE id AND available_after <= clock_timestamp() RETURNING lease INTO token; RETURN token; END; $$;
+REVOKE ALL ON FUNCTION public.acquire_geocoding_lookup() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.acquire_geocoding_lookup() TO service_role;
+CREATE FUNCTION public.finish_geocoding_lookup(_lease uuid) RETURNS void LANGUAGE sql SET search_path = public AS $$ UPDATE public.geocoding_provider_state SET lease = NULL, available_after = clock_timestamp() + interval '1100 milliseconds' WHERE id AND lease = _lease; $$;
+REVOKE ALL ON FUNCTION public.finish_geocoding_lookup(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.finish_geocoding_lookup(uuid) TO service_role;
+CREATE FUNCTION public.cache_geocoding_result(_key text, _response jsonb) RETURNS void LANGUAGE plpgsql SET search_path = public AS $$ BEGIN DELETE FROM public.geocoding_cache WHERE expires_at <= clock_timestamp(); INSERT INTO public.geocoding_cache(cache_key,response,expires_at) VALUES(_key,_response,clock_timestamp()+interval '24 hours') ON CONFLICT(cache_key) DO UPDATE SET response=excluded.response, expires_at=excluded.expires_at; DELETE FROM public.geocoding_cache WHERE cache_key IN (SELECT cache_key FROM public.geocoding_cache ORDER BY expires_at DESC OFFSET 2000); END; $$;
+REVOKE ALL ON FUNCTION public.cache_geocoding_result(text,jsonb) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.cache_geocoding_result(text,jsonb) TO service_role;

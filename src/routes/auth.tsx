@@ -154,7 +154,7 @@ function AuthPage() {
             <Label htmlFor="phone">Mobile number</Label>
             <div className="flex items-center gap-2">
               <span className="flex h-9 items-center rounded-md border bg-muted px-3 text-sm font-semibold">+91</span>
-              <Input id="phone" type="tel" inputMode="numeric" maxLength={10} required disabled={Boolean(challenge)} autoComplete="tel-national" placeholder="98450 12345" value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))} />
+              <Input id="phone" type="tel" inputMode="numeric" maxLength={24} required disabled={Boolean(challenge)} autoComplete="tel-national" placeholder="98450 12345" value={phone} onChange={(e) => setPhone(e.target.value)} onBlur={() => setPhone(phone.replace(/\D/g, "").slice(-10))} />
             </div>
           </div>
         )}
@@ -163,7 +163,7 @@ function AuthPage() {
           <div className="space-y-2">
             <Label htmlFor="otp">6-digit OTP</Label>
             <Input id="otp" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))} />
-            <p className="text-xs text-muted-foreground">{challenge.demo ? "Demo OTP: 123456" : `Enter the code sent to ${challenge.phone}`}</p>
+            {challenge.demo ? <p className="inline-block rounded-lg border border-primary/30 bg-accent px-3 py-2 text-xs font-semibold text-accent-foreground">Beta Demo OTP: Enter 123456 to continue</p> : <p className="text-xs text-muted-foreground">{`Enter the code sent to ${challenge.phone}`}</p>}
             {challenge.demo && <p className="text-xs text-muted-foreground">SMS isn’t configured. Demo verification won’t sign in to a real account.</p>}
             <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => { setChallenge(null); setOtp(""); }}>Change number / Send new OTP</Button>
           </div>

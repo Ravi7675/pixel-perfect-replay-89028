@@ -3,7 +3,7 @@ import { AREAS } from "@/lib/constants";
 export const AREA_STORAGE_KEY = "tiffinblend-area";
 export const DEFAULT_AREA = "Marathahalli";
 
-const LOCATION_AREAS = ["Marathahalli", "Whitefield", "Koramangala", "Indiranagar", "HSR Layout"] as const;
+export const LOCATION_AREAS = ["Marathahalli", "Whitefield", "Koramangala", "Indiranagar", "HSR Layout"] as const;
 
 const COORDINATES: Record<(typeof LOCATION_AREAS)[number], { latitude: number; longitude: number }> = {
   Marathahalli: { latitude: 12.9592, longitude: 77.6974 },
@@ -28,13 +28,59 @@ function distanceSquared(latitude: number, longitude: number, area: (typeof LOCA
   return latitudeDistance ** 2 + longitudeDistance ** 2;
 }
 
-export function areaFromCoordinates(latitude: number, longitude: number) {
-  const insideBengaluru = latitude >= 12.7 && latitude <= 13.25 && longitude >= 77.35 && longitude <= 77.85;
-  if (!insideBengaluru) return DEFAULT_AREA;
+export function insideBengaluru(latitude: number, longitude: number) {
+  return latitude >= 12.7 && latitude <= 13.25 && longitude >= 77.35 && longitude <= 77.85;
+}
 
-  return LOCATION_AREAS.reduce<(typeof LOCATION_AREAS)[number]>(
+export function areaFromCoordinates(latitude: number, longitude: number, activeAreas: readonly string[] = LOCATION_AREAS) {
+  if (!insideBengaluru(latitude, longitude)) return DEFAULT_AREA;
+  const hubs = LOCATION_AREAS.filter((hub) => activeAreas.includes(hub));
+  const first = hubs[0];
+  if (!first) return DEFAULT_AREA;
+
+  return hubs.reduce<(typeof LOCATION_AREAS)[number]>(
     (closest, area) =>
       distanceSquared(latitude, longitude, area) < distanceSquared(latitude, longitude, closest) ? area : closest,
-    DEFAULT_AREA,
+    first,
   );
+}
+
+export type CustomerPlace = {
+  locality: string;
+  town: string;
+  hub: string;
+  outside: boolean;
+  address: string;
+};
+
+export function manualPlace(locality: string, town: string): CustomerPlace {
+  const cleanLocality = locality.trim().slice(0, 120);
+  const cleanTown = town.trim().slice(0, 120) || "Bengaluru";
+  const outside = !/^(bengaluru|bangalore)$/i.test(cleanTown);
+  const hub = !outside && isArea(cleanLocality) ? cleanLocality : DEFAULT_AREA;
+  return { locality: cleanLocality, town: cleanTown, hub, outside, address: [cleanLocality, cleanTown].filter(Boolean).join(", ") };
+}
+
+export function locationLabel(place: CustomerPlace) {
+  return [...new Set([place.locality, place.town].filter(Boolean))].join(", ");
+}
+
+export type GeocodedAddress = {
+  neighbourhood?: string;
+  suburb?: string;
+  quarter?: string;
+  city?: string;
+  town?: string;
+  village?: string;
+  municipality?: string;
+  road?: string;
+  postcode?: string;
+};
+
+export function placeFromGeocode(address: GeocodedAddress, latitude: number, longitude: number, activeAreas: readonly string[] = LOCATION_AREAS): CustomerPlace {
+  const town = address.city || address.town || address.village || address.municipality || (insideBengaluru(latitude, longitude) ? "Bengaluru" : "your area");
+  const locality = address.neighbourhood || address.suburb || address.quarter || town;
+  const outside = !insideBengaluru(latitude, longitude) || !/^(bengaluru|bangalore)$/i.test(town);
+  const hub = outside ? DEFAULT_AREA : areaFromCoordinates(latitude, longitude, activeAreas);
+  return { locality, town, hub, outside, address: [...new Set([address.road, locality, town, address.postcode].filter(Boolean))].join(", ") };
 }

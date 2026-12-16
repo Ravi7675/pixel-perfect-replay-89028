@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { beginOnlineCheckout, confirmOnlineCheckout, razorpayStatus, resumeOnlineCheckout } from "@/lib/razorpay.functions";
 import { openRazorpay } from "@/lib/razorpay";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { CreditCard, Banknote } from "lucide-react";
@@ -16,6 +16,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DELIVERY_TIMES, formatWindow, paymentForSchedule, scheduleDate, timeAvailable, scheduleSummary } from "@/lib/deliverySchedule";
 import { GATE_DROP_NOTE } from "@/lib/orderPreferences";
+import { useCustomerPlace } from "@/lib/customerPlace";
+import { Textarea as AddressTextarea } from "@/components/ui/textarea";
 
 export const Route = createFileRoute("/_authenticated/checkout")({
   head: () => ({ meta: [{ title: "Checkout — TiffinBlend" }, { name: "description", content: "Choose your TiffinBlend delivery schedule, gate drop and payment method." }, { property: "og:title", content: "Checkout — TiffinBlend" }, { property: "og:description", content: "Choose your TiffinBlend delivery schedule, gate drop and payment method." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
@@ -27,6 +29,13 @@ function Checkout() {
   const { cart, itemTotal, note, coupon, clear } = useCart();
   const uses = useCouponUses(user.id);
   const navigate = useNavigate();
+  const qc = useQueryClient();
+  const { place: customerPlace } = useCustomerPlace();
+  const [suggestedAddress, setSuggestedAddress] = useState("");
+  const [addressEdited, setAddressEdited] = useState(false);
+  useEffect(() => {
+    if (customerPlace && !addressEdited) setSuggestedAddress(customerPlace.address);
+  }, [customerPlace, addressEdited]);
   const beginPayment = useServerFn(beginOnlineCheckout);
   const confirmPayment = useServerFn(confirmOnlineCheckout);
   const resumePayment = useServerFn(resumeOnlineCheckout);
@@ -48,6 +57,16 @@ function Checkout() {
     return () => { active = false; };
   }, [pending.data, confirmPayment, clear, navigate]);
   const [doorstep, setDoorstep] = useState<string | null>(null);
+  const saveDetectedAddress = useMutation({
+    mutationFn: async () => {
+      if (!suggestedAddress.trim() || !customerPlace) throw new Error("Please enter Address");
+      const { data, error } = await supabase.from("doorsteps").insert({ user_id: user.id, label: "Home", address: suggestedAddress.trim(), area: customerPlace.hub, landmark: "" }).select("id").single();
+      if (error) throw error;
+      return data.id;
+    },
+    onSuccess: (id) => { setDoorstep(id); void qc.invalidateQueries({ queryKey: ["doorsteps", user.id] }); toast.success("Delivery address saved and selected"); },
+    onError: () => toast.error("Could not save the address. Please check it and try again."),
+  });
   const [instr, setInstr] = useState("");
   const [pay, setPay] = useState<"cod" | "razorpay">("cod");
   const [busy, setBusy] = useState(false);
@@ -136,6 +155,12 @@ function Checkout() {
           <Link to="/doorsteps" className="text-sm font-semibold text-primary">+ Add / Manage</Link>
         </div>
         {addresses.data?.length === 0 && <p className="mt-2 text-sm text-muted-foreground">No saved Doorsteps yet. Add one to continue.</p>}
+        {!doorstep && customerPlace && <div className="mt-3 space-y-2 rounded-xl border bg-muted/40 p-3">
+          <label htmlFor="detected-address" className="block text-sm font-semibold">Detected address — review and complete</label>
+          <AddressTextarea id="detected-address" value={suggestedAddress} maxLength={500} onChange={(event) => { setAddressEdited(true); setSuggestedAddress(event.target.value); }} />
+          <p className="text-xs text-muted-foreground">Add your flat / house number and building before saving. This suggestion is not a selected delivery address.</p>
+          {customerPlace.outside ? <p className="text-xs text-muted-foreground">Not yet live in {customerPlace.town} — browsing Marathahalli kitchens. Choose a supported Bengaluru delivery address.</p> : <Button type="button" size="sm" variant="outline" disabled={saveDetectedAddress.isPending || !suggestedAddress.trim()} onClick={() => saveDetectedAddress.mutate()}>Save &amp; select address</Button>}
+        </div>}
         <div className="mt-2 space-y-2">
           {addresses.data?.map((a) => (
             <label key={a.id} className={`flex cursor-pointer gap-3 rounded-xl border p-3 ${doorstep === a.id ? "border-primary bg-accent" : ""}`}>

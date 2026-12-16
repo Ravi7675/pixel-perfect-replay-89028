@@ -11,6 +11,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { CartProvider } from "@/lib/cart";
+import { CustomerPlaceProvider } from "@/lib/customerPlace";
 import { BottomNav } from "@/components/BottomNav";
 import { useDailyTheme } from "@/lib/dailyTheme";
 import { supabase } from "@/integrations/supabase/client";
@@ -141,13 +142,13 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <CartProvider>
+      <CustomerPlaceProvider><CartProvider>
         <div className="mx-auto min-h-screen max-w-md bg-background pb-[calc(5rem_+_env(safe-area-inset-bottom))]">
           <Outlet />
         </div>
         <BottomNav />
         <Toaster position="top-center" />
-      </CartProvider>
+      </CartProvider></CustomerPlaceProvider>
     </QueryClientProvider>
   );
 }

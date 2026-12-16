@@ -50,6 +50,13 @@
       "when": 1797054839657,
       "tag": "0006_payment_first_checkout",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797431471799,
+      "tag": "0007_private_geocoding_cache_and_provider_coordination",
+      "breakpoints": true
     }
   ]
 }

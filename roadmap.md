@@ -10,3 +10,10 @@
 - [ ] Show kitchen confirmation waiting and delayed states on customer tracking.
 - [ ] Highlight unaccepted orders older than 15 minutes in kitchen and admin views.
 - [ ] Test the 15-minute threshold and verify all three screens without automatic status changes.
+
+## Current location and OTP request
+- [ ] Normalize phone input to its last 10 digits and clarify the isolated beta OTP helper.
+- [ ] Separate exact location labels from active kitchen service hubs and prefill editable address suggestions.
+- [ ] Add custom layout/town search and verify mobile/desktop picker behavior.
+- [ ] Connect Nominatim reverse/search lookups after approval of its shared one-lookup-per-second guard.
+- [x] Confirmed Email or Google for real orders; the public beta OTP remains isolated.
