@@ -6,6 +6,7 @@ import { useUser } from "@/lib/auth";
 import { firstName, greetingsFor } from "@/lib/greetings";
 import { usePreferredLanguage } from "@/lib/preferredLanguage";
 import { mealAlertCopy } from "@/lib/mealLanguages";
+import { requestMealPermission, sendWelcomeNotification } from "@/lib/deviceNotifications";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
 export function HeaderGreeting() {
@@ -23,11 +24,14 @@ export function HeaderGreeting() {
   useEffect(() => {
     setNow(new Date());
     if ("Notification" in window) setGranted(Notification.permission === "granted");
+    const syncPermission = () => setGranted("Notification" in window && Notification.permission === "granted");
+    window.addEventListener("meal-notification-permission", syncPermission);
+    window.addEventListener("focus", syncPermission);
     setPlaying(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     const id = window.setInterval(() => {
       setNow(new Date());
     }, 6000);
-    return () => window.clearInterval(id);
+    return () => { window.clearInterval(id); window.removeEventListener("meal-notification-permission", syncPermission); window.removeEventListener("focus", syncPermission); };
   }, []);
 
   useEffect(() => {
@@ -47,18 +51,15 @@ export function HeaderGreeting() {
       return;
     }
     try {
-    const result = await Notification.requestPermission();
+    const result = await requestMealPermission();
     if (result !== "granted") {
       toast(copy.off);
       return;
     }
     setGranted(true);
-    new Notification(copy.welcome, {
-      body: copy.body.replaceAll("{name}", name),
-      lang: language,
-      icon: "/favicon.svg",
-    });
-    toast.success(copy.enabled);
+    const shown = await sendWelcomeNotification(name, language);
+    if (shown) toast.success(copy.enabled);
+    else toast.error(copy.failed);
     } catch { toast.error(copy.failed); }
   };
 

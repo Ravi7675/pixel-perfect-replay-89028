@@ -2,8 +2,9 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { toast } from "sonner";
 import { useUser } from "./auth";
 import { supabase } from "@/integrations/supabase/client";
-import { firstName, greetingsFor } from "./greetings";
-import { LANGUAGES, mealAlertCopy, mealNudgeKey, parseLanguage, type MealLanguage } from "./mealLanguages";
+import { firstName } from "./greetings";
+import { LANGUAGES, mealAlertCopy, parseLanguage, type MealLanguage } from "./mealLanguages";
+import { prepareNotificationWorker, requestMealPermission, sendMealNudge, sendWelcomeNotification } from "./deviceNotifications";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 
@@ -21,14 +22,14 @@ export function PreferredLanguageProvider({ children }: { children: ReactNode })
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const identity = useRef<string | null>(null);
-  const seen = useRef(new Set<string>());
+  const choosing = useRef(false);
   const metadataLanguage = parseLanguage(user?.user_metadata["preferredLanguage"]);
 
   useEffect(() => {
     if (!ready) return;
     if (!user) {
       identity.current = null;
-      setLanguage("en"); setOpen(false); seen.current.clear();
+      setLanguage("en"); setOpen(false);
       return;
     }
     if (identity.current === user.id) {
@@ -36,7 +37,8 @@ export function PreferredLanguageProvider({ children }: { children: ReactNode })
       return;
     }
     identity.current = user.id;
-    seen.current.clear(); setError("");
+    setError("");
+    void prepareNotificationWorker();
     // Read older browser preferences, but persist new choices with the account.
     let legacy: MealLanguage | null = null;
     try { legacy = parseLanguage(localStorage.getItem(`preferredLanguage:${user.id}`) ?? localStorage.getItem("preferredLanguage")); } catch { /* Storage can be blocked. */ }
@@ -54,34 +56,39 @@ export function PreferredLanguageProvider({ children }: { children: ReactNode })
   const save = async (selected: MealLanguage) => {
     if (!user || saving) return;
     const userId = user.id;
+    choosing.current = true;
+    const permission = requestMealPermission();
     setSaving(true); setError("");
     try {
       const { error: saveError } = await supabase.auth.updateUser({ data: { preferredLanguage: selected } });
       if (identity.current !== userId) return;
       if (saveError) { setError("Couldn't save your language. Please try again."); return; }
       setLanguage(selected); setOpen(false);
+      const result = await permission;
+      if (identity.current !== userId) return;
+      const copy = mealAlertCopy[selected];
+      if (result !== "granted") { toast(result === "unsupported" ? copy.unsupported : copy.off); return; }
+      const shown = await sendWelcomeNotification(firstName(user.user_metadata["full_name"] as string | undefined), selected, () => identity.current === userId);
+      if (identity.current === userId) toast(shown ? copy.enabled : copy.failed);
     } catch {
       if (identity.current === userId) setError("Couldn't save your language. Please try again.");
-    } finally { setSaving(false); }
+    } finally { choosing.current = false; setSaving(false); }
   };
 
   useEffect(() => {
     if (!user || !metadataLanguage) return;
-    let previous = new Date();
+    let active = true;
+    const userId = user.id;
     const check = () => {
-      const current = new Date();
-      const key = mealNudgeKey(previous, current);
-      previous = current;
-      if (!key || seen.current.has(key) || !("Notification" in window) || Notification.permission !== "granted") return;
-      seen.current.add(key);
-      try {
-        const name = firstName(user.user_metadata["full_name"] as string | undefined);
-        new Notification(mealAlertCopy[language].title, { body: greetingsFor(current, name, language)[0] ?? "", lang: language, icon: "/favicon.svg", tag: `meal-${key}` });
-      } catch { toast(mealAlertCopy[language].failed); }
+      if (choosing.current) return;
+      const name = firstName(user.user_metadata["full_name"] as string | undefined);
+      void sendMealNudge(new Date(), name, language, () => active && identity.current === userId && !choosing.current).catch(() => {});
     };
+    check();
     const timer = window.setInterval(check, 30000);
     window.addEventListener("focus", check);
-    return () => { window.clearInterval(timer); window.removeEventListener("focus", check); };
+    document.addEventListener("visibilitychange", check);
+    return () => { active = false; window.clearInterval(timer); window.removeEventListener("focus", check); document.removeEventListener("visibilitychange", check); };
   }, [user?.id, user?.user_metadata["full_name"], metadataLanguage, language]);
 
   return <LanguageContext.Provider value={{ language, openPicker: () => { setError(""); setOpen(true); } }}>
@@ -97,7 +104,7 @@ export function PreferredLanguageProvider({ children }: { children: ReactNode })
         </div>
         {saving && <p role="status" className="text-sm text-muted-foreground">Saving your language…</p>}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        <p className="text-xs text-muted-foreground">Browser alerts need permission and an open TiffinBlend tab.</p>
+        <p className="text-xs text-muted-foreground">After you choose, your browser may ask to allow meal alerts. Reminders need an open TiffinBlend tab; closed or suspended apps cannot schedule them.</p>
       </DialogContent>
     </Dialog>
   </LanguageContext.Provider>;

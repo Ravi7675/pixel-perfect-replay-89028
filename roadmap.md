@@ -52,3 +52,10 @@
 - [x] Add post-login picker and Account language setting with account-persisted preference and legacy browser preference support.
 - [x] Localize personalized greetings and welcome/meal-time alerts for all five languages.
 - [x] Verify preference behavior, translations, notification timing and mobile/desktop dialogs: 106 tests passed; browser checks used a synthetic customer, intercepted account updates and simulated system notifications. No real customer preference was changed.
+
+## Automatic device meal notifications
+- [x] Request permission from language selection and send localized welcome device alert.
+- [x] Add notification-only worker and shared delivery helper; keep previews free of worker registration.
+- [x] Persist meal-slot throttling across reloads and tabs, with permission and sign-out safety.
+- [x] Test device delivery integration, permissions, all slot boundaries and persistent throttling: 130 tests passed; mobile/desktop synthetic-customer checks passed; native headless Chromium Notification API accepted all five languages. Published worker path tested with mocked registration; physical OS notification display and Android were not tested.
+- Closed/suspended-app scheduling requires push delivery; this change uses open-app reminders only.
