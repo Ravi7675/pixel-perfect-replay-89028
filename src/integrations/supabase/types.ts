@@ -188,6 +188,7 @@ export type Database = {
       }
       orders: {
         Row: {
+          buddy_order_id: string | null
           cod_handling_fee: number
           cooking_instructions: string
           coupon_code: string | null
@@ -199,6 +200,7 @@ export type Database = {
           delivery_fee: number
           delivery_instructions: string
           discount: number
+          friday_reward: string | null
           gate_drop: boolean
           grand_total: number
           id: string
@@ -222,6 +224,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          buddy_order_id?: string | null
           cod_handling_fee?: number
           cooking_instructions?: string
           coupon_code?: string | null
@@ -233,6 +236,7 @@ export type Database = {
           delivery_fee: number
           delivery_instructions?: string
           discount?: number
+          friday_reward?: string | null
           gate_drop?: boolean
           grand_total: number
           id?: string
@@ -255,6 +259,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          buddy_order_id?: string | null
           cod_handling_fee?: number
           cooking_instructions?: string
           coupon_code?: string | null
@@ -266,6 +271,7 @@ export type Database = {
           delivery_fee?: number
           delivery_instructions?: string
           discount?: number
+          friday_reward?: string | null
           gate_drop?: boolean
           grand_total?: number
           id?: string
@@ -288,6 +294,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "orders_buddy_order_id_fkey"
+            columns: ["buddy_order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "orders_kitchen_id_fkey"
             columns: ["kitchen_id"]
@@ -386,6 +399,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string
       }
+      buddy_address_key: { Args: { _address: string }; Returns: string }
       cache_geocoding_result: {
         Args: { _key: string; _response: Json }
         Returns: undefined
@@ -401,6 +415,20 @@ export type Database = {
       }
       coupon_uses_left: { Args: Record<PropertyKey, never>; Returns: number }
       finish_geocoding_lookup: { Args: { _lease: string }; Returns: undefined }
+      gate_buddy_matches: {
+        Args: { _host: Json; _now: string; _request: Json }
+        Returns: boolean
+      }
+      gate_buddy_preview: {
+        Args: {
+          _date: string
+          _doorstep: string
+          _host: string
+          _kitchen: string
+          _time: string
+        }
+        Returns: boolean
+      }
       grant_delivery_role: { Args: { _email: string }; Returns: undefined }
       has_role: {
         Args: {
@@ -409,6 +437,8 @@ export type Database = {
         }
         Returns: boolean
       }
+      my_friday_reward: { Args: { _date: string }; Returns: boolean }
+      my_tiffin_streak: { Args: Record<PropertyKey, never>; Returns: number }
       place_order: {
         Args: {
           _cooking: string
@@ -451,8 +481,39 @@ export type Database = {
         }
         Returns: string
       }
+      place_order_v4: {
+        Args: {
+          _buddy_order?: string
+          _cooking: string
+          _coupon: string
+          _delivery_instr: string
+          _doorstep_id: string
+          _gate_drop?: boolean
+          _items: Json
+          _kitchen_id: string
+          _payment_method: string
+          _scheduled_date?: string
+          _scheduled_time?: string
+        }
+        Returns: string
+      }
       prepare_online_checkout: {
         Args: {
+          _cooking: string
+          _coupon: string
+          _delivery_instr: string
+          _doorstep_id: string
+          _gate_drop?: boolean
+          _items: Json
+          _kitchen_id: string
+          _scheduled_date?: string
+          _scheduled_time?: string
+        }
+        Returns: string
+      }
+      prepare_online_checkout_v2: {
+        Args: {
+          _buddy_order?: string
           _cooking: string
           _coupon: string
           _delivery_instr: string
@@ -469,6 +530,14 @@ export type Database = {
         Args: { _order_id: string; _rating: number }
         Returns: undefined
       }
+      tiffin_streak_for_days: {
+        Args: { _day: string; _days: string[] }
+        Returns: number
+      }
+      tiffin_week_streak: {
+        Args: { _day: string; _user: string }
+        Returns: number
+      }
       update_order_status: {
         Args: { _order_id: string; _status: string }
         Returns: undefined
@@ -476,6 +545,17 @@ export type Database = {
       update_order_status_v2: {
         Args: { _order_id: string; _prep_time_mins?: number; _status: string }
         Returns: undefined
+      }
+      verify_gate_buddy: {
+        Args: {
+          _address: string
+          _date: string
+          _host: string
+          _kitchen: string
+          _time: string
+          _user: string
+        }
+        Returns: boolean
       }
     }
     Enums: {

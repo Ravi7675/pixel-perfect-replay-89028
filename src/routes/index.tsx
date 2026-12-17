@@ -11,6 +11,8 @@ import { RollingSearch } from "@/components/RollingSearch";
 import { FoodSearchOverlay } from "@/components/FoodSearchOverlay";
 import { Switch } from "@/components/ui/switch";
 import { useVegMode } from "@/lib/vegMode";
+import { parseBuddyInvite } from "@/lib/homestyle";
+import { useCart } from "@/lib/cart";
 import { matchesKitchen } from "@/lib/foodSearch";
 import { HeaderGreeting } from "@/components/HeaderGreeting";
 import { LocationPicker } from "@/components/LocationPicker";
@@ -24,6 +26,7 @@ const search = z.object({
   area: z.string().optional(),
   q: z.string().optional(),
   f: z.string().optional(),
+  buddy: z.string().optional(), bk: z.string().optional(), bd: z.string().optional(), bt: z.string().optional(),
 });
 
 const CHIPS = [
@@ -53,7 +56,10 @@ function Home() {
   const { area = DEFAULT_AREA, q = "", f = "" } = Route.useSearch();
   const navigate = Route.useNavigate();
   const { data: kitchens } = useSuspenseQuery(kitchensQuery());
+  const inviteSearch = Route.useSearch();
+  const { setSickDay, buddyInvite, setBuddyInvite } = useCart();
   const [searchOpen, setSearchOpen] = useState(false);
+  useEffect(() => { const invite = parseBuddyInvite(inviteSearch); if (invite) setBuddyInvite(invite); }, [inviteSearch.buddy, inviteSearch.bk, inviteSearch.bd, inviteSearch.bt, setBuddyInvite]);
   const { vegMode, setVegMode } = useVegMode();
   const { place, setPlace } = useCustomerPlace();
   const lookup = useServerFn(lookupLocation);
@@ -112,6 +118,8 @@ function Home() {
   }, [navigate, findLocation, setPlace, kitchens]);
 
   const filters = f ? f.split(",") : [];
+  const sickDay = filters.includes("sick");
+  useEffect(() => { setSickDay(sickDay); }, [sickDay, setSickDay]);
   const toggle = (id: string) => {
     const next = filters.includes(id) ? filters.filter((x) => x !== id) : [...filters.filter((x) => !(id === "veg" && x === "nonveg") && !(id === "nonveg" && x === "veg")), id];
     navigate({ to: ".", search: (p) => ({ ...p, f: next.length ? next.join(",") : undefined }), replace: true });
@@ -122,7 +130,7 @@ function Home() {
     .filter((k) => !filters.includes("nonveg") || !k.is_pure_veg)
     .filter((k) => !filters.includes("top") || Number(k.rating) >= 4)
     .filter((k) => !filters.includes("u150") || k.dishes.some((d) => d.price < 150))
-    .map((k) => ({ k, ...matchesKitchen(k, q, vegMode) }))
+    .map((k) => ({ k, ...matchesKitchen(k, q, vegMode, sickDay) }))
     .filter((x) => x.show);
 
   return (
@@ -154,10 +162,12 @@ function Home() {
           </label>
         </div>
       </header>
-      <FoodSearchOverlay open={searchOpen} onOpenChange={setSearchOpen} query={q} onQueryChange={(value) => navigate({ to: ".", search: (p) => ({ ...p, q: value || undefined }), replace: true })} kitchens={kitchens} area={area} vegMode={vegMode} />
+      <FoodSearchOverlay open={searchOpen} onOpenChange={setSearchOpen} query={q} onQueryChange={(value) => navigate({ to: ".", search: (p) => ({ ...p, q: value || undefined }), replace: true })} kitchens={kitchens} area={area} vegMode={vegMode} sickDay={sickDay} />
 
+      {buddyInvite && <div className="mx-4 mt-3 rounded-xl border bg-accent p-3 text-xs"><p className="font-semibold">Gate Buddy invitation received</p><p className="mt-1">Order to the same PG / Tech-Park address and window to qualify. Your address and eligibility are verified at checkout.</p><Link to="/kitchen/$id" params={{ id: buddyInvite.kitchenId }} className="mt-2 inline-block font-bold text-accent-foreground">Browse invited kitchen →</Link></div>}
       {place?.outside && <p role="status" className="mx-4 mt-3 rounded-xl border bg-muted px-3 py-2 text-xs text-muted-foreground">Not yet live in {place.town} — browsing Marathahalli kitchens</p>}
       <div className="flex gap-2 overflow-x-auto px-4 py-3">
+        <button type="button" aria-pressed={sickDay} onClick={() => toggle("sick")} className={`shrink-0 rounded-full border border-care/30 px-3 py-1.5 text-xs font-semibold text-care ${sickDay ? "bg-care/15" : "bg-care/5"}`}>🥣 Sick-Day Care</button>
         {CHIPS.map((c) => (
           <button
             key={c.id}
@@ -170,6 +180,7 @@ function Home() {
         ))}
       </div>
 
+      {sickDay && <p className="mx-4 mb-3 rounded-xl bg-care/10 px-3 py-2 text-xs text-care">Gentle meal suggestions, not medical advice. Confirm ingredients and preparation with your kitchen.</p>}
       <section className="space-y-3 px-4">
         <h1 className="text-base font-bold">{list.length} kitchens in {area}</h1>
         {list.length === 0 && (

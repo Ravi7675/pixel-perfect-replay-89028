@@ -1,3 +1,4 @@
+import type { BuddyInvite } from "@/lib/homestyle";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
 export type CartLine = { dish_id: string; name: string; price: number; is_veg: boolean; qty: number };
@@ -5,6 +6,10 @@ export type Cart = { kitchen_id: string; kitchen_name: string; lines: CartLine[]
 
 type Ctx = {
   cart: Cart;
+  buddyInvite: BuddyInvite | null;
+  setBuddyInvite: (invite: BuddyInvite | null) => void;
+  sickDay: boolean;
+  setSickDay: (value: boolean) => void;
   add: (k: { id: string; name: string }, d: Omit<CartLine, "qty">) => "ok" | "conflict";
   setQty: (dishId: string, qty: number) => void;
   clear: () => void;
@@ -22,6 +27,8 @@ const CartContext = createContext<Ctx | null>(null);
 const KEY = "tiffinblend-cart";
 
 export function CartProvider({ children }: { children: ReactNode }) {
+  const [buddyInvite, setBuddyInvite] = useState<BuddyInvite | null>(null);
+  const [sickDay, setSickDay] = useState(false);
   const [cart, setCart] = useState<Cart>(null);
   const [note, setNote] = useState("");
   const [coupon, setCoupon] = useState<string | null>(null);
@@ -58,6 +65,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     });
   const clear = () => {
     setCart(null);
+    setBuddyInvite(null);
     setNote("");
     setCoupon(null);
   };
@@ -66,7 +74,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const count = cart?.lines.reduce((s, l) => s + l.qty, 0) ?? 0;
   const itemTotal = cart?.lines.reduce((s, l) => s + l.qty * l.price, 0) ?? 0;
   return (
-    <CartContext.Provider value={{ cart, load: (c) => setCart(c), add, setQty, clear, replaceWith, count, itemTotal, note, setNote, coupon, setCoupon }}>
+    <CartContext.Provider value={{ cart, buddyInvite, setBuddyInvite, sickDay, setSickDay, load: (c) => setCart(c), add, setQty, clear, replaceWith, count, itemTotal, note, setNote, coupon, setCoupon }}>
       {children}
     </CartContext.Provider>
   );

@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { Bell, BellRing } from "lucide-react";
 import { toast } from "sonner";
+import { useTiffinStreak } from "@/lib/useTiffinStreak";
 import { useUser } from "@/lib/auth";
 import { firstName, greetingsFor } from "@/lib/greetings";
 
 export function HeaderGreeting() {
   const { user } = useUser();
+  const streak = useTiffinStreak(user?.id);
   const name = firstName(user?.user_metadata?.["full_name"] as string | undefined);
   const [now, setNow] = useState<Date | null>(null);
   const [index, setIndex] = useState(0);
@@ -48,10 +50,13 @@ export function HeaderGreeting() {
       <p key={text} aria-live="polite" className="min-w-0 animate-in fade-in text-sm font-semibold leading-snug duration-500">
         {text}
       </p>
+      <div className="flex shrink-0 items-center gap-1.5">
+      <span title="Delivered Monday–Friday orders; resets Monday" aria-label={`${streak.data ?? 0} of 5 tiffin streak`} className="whitespace-nowrap rounded-full bg-white/20 px-2 py-1.5 text-[10px] font-bold">🔥 {streak.data ?? 0}/5 Streak</span>
       <button type="button" onClick={enable} aria-label={granted ? "Meal alerts on — send a test alert" : "Turn on meal alerts"}
         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/20">
         {granted ? <BellRing className="h-5 w-5" aria-hidden="true" /> : <Bell className="h-5 w-5" aria-hidden="true" />}
       </button>
+      </div>
     </div>
   );
 }

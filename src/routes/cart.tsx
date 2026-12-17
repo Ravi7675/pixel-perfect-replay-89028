@@ -1,3 +1,4 @@
+import { GateBuddyCard } from "@/components/GateBuddyCard";
 import { FoodImage } from "@/components/FoodImage";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -116,6 +117,7 @@ function CartPage() {
         )}
       </div>
 
+      <GateBuddyCard kitchenId={cart.kitchen_id} kitchenName={cart.kitchen_name} />
       <BillCard bill={bill} />
 
       <Button className="h-12 w-full text-base font-bold" onClick={() => navigate({ to: user ? "/checkout" : "/auth" })}>

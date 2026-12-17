@@ -1,3 +1,6 @@
+import { GateBuddyCard } from "@/components/GateBuddyCard";
+import { buddyBill } from "@/lib/homestyle";
+import { indiaDate } from "@/lib/deliverySchedule";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { beginOnlineCheckout, confirmOnlineCheckout, razorpayStatus, resumeOnlineCheckout } from "@/lib/razorpay.functions";
@@ -15,6 +18,8 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DELIVERY_TIMES, formatWindow, paymentForSchedule, scheduleDate, timeAvailable, scheduleSummary } from "@/lib/deliverySchedule";
+import { SICK_DAY_NOTE } from "@/lib/foodSearch";
+import { appendPreference } from "@/lib/orderPreferences";
 import { GATE_DROP_NOTE } from "@/lib/orderPreferences";
 import { useCustomerPlace } from "@/lib/customerPlace";
 import { Textarea as AddressTextarea } from "@/components/ui/textarea";
@@ -26,7 +31,7 @@ export const Route = createFileRoute("/_authenticated/checkout")({
 
 function Checkout() {
   const { user } = Route.useRouteContext();
-  const { cart, itemTotal, note, coupon, clear } = useCart();
+  const { cart, itemTotal, note, coupon, clear, sickDay, buddyInvite, setBuddyInvite } = useCart();
   const uses = useCouponUses(user.id);
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -68,6 +73,7 @@ function Checkout() {
     onError: () => toast.error("Could not save the address. Please check it and try again."),
   });
   const [instr, setInstr] = useState("");
+  useEffect(() => { if (sickDay) setInstr((current) => appendPreference(current, SICK_DAY_NOTE)); }, [sickDay]);
   const [pay, setPay] = useState<"cod" | "razorpay">("cod");
   const [busy, setBusy] = useState(false);
   const [scheduled, setScheduled] = useState(false);
@@ -80,6 +86,11 @@ function Checkout() {
     const timer = setInterval(() => setNow(new Date()), 30000);
     return () => clearInterval(timer);
   }, []);
+  useEffect(() => {
+    if (!buddyInvite) return;
+    setScheduled(true); setPay("razorpay"); setTime(buddyInvite.time);
+    setDay(buddyInvite.date === indiaDate(new Date()) ? "today" : "tomorrow");
+  }, [buddyInvite]);
   const date = now ? scheduleDate(day, now) : "";
   useEffect(() => {
     if (!now || !scheduled) return;
@@ -102,7 +113,19 @@ function Checkout() {
   }, [addresses.data, doorstep]);
 
   const payment = paymentForSchedule(scheduled, pay);
-  const bill = computeBill(itemTotal, coupon, uses.data ?? 0, payment);
+  const buddyEligible = useQuery({ queryKey: ["gate-buddy", buddyInvite?.orderId, cart?.kitchen_id, doorstep, scheduled, date, time], enabled: !!(buddyInvite?.orderId && cart && doorstep && scheduled && date), refetchInterval: 15000, queryFn: async () => {
+    const { data, error } = await supabase.rpc("gate_buddy_preview", { _host: buddyInvite!.orderId!, _kitchen: cart!.kitchen_id, _doorstep: doorstep!, _date: date, _time: time });
+    if (error) throw error;
+    return data;
+  } });
+  const rewardDate = scheduled ? date : now ? indiaDate(now) : "";
+  const fridayReward = useQuery({ queryKey: ["friday-reward", user.id, rewardDate], enabled: !!rewardDate, refetchInterval: 30000, queryFn: async () => {
+    const { data, error } = await supabase.rpc("my_friday_reward", { _date: rewardDate });
+    if (error) throw error;
+    return data;
+  } });
+  const verifiedBuddy = scheduled && !!buddyInvite?.orderId && buddyEligible.data === true;
+  const bill = buddyBill(computeBill(itemTotal, coupon, uses.data ?? 0, payment), verifiedBuddy);
   if (!cart) {
     return <div className="p-8 text-center"><p>Your cart is empty.</p><Link to="/" className="text-primary">Browse kitchens</Link></div>;
   }
@@ -119,10 +142,11 @@ function Checkout() {
       _items: cart.lines.map((l) => ({ dish_id: l.dish_id, qty: l.qty })),
       _coupon: coupon && !bill.couponError ? coupon : "",
       _doorstep_id: doorstep,
-      _cooking: note,
+      _cooking: sickDay ? appendPreference(note, SICK_DAY_NOTE) : note,
       _delivery_instr: instr,
       
       _gate_drop: gateDrop,
+      ...(verifiedBuddy && buddyInvite?.orderId ? { _buddy_order: buddyInvite.orderId } : {}),
       ...(scheduled ? { _scheduled_date: date, _scheduled_time: time } : {}),
     };
     if (payment === "razorpay") {
@@ -138,7 +162,7 @@ function Checkout() {
       navigate({ to: "/order-success/$id", params: { id: orderId }, replace: true });
       return;
     }
-    const { data, error } = await supabase.rpc("place_order_v3", { ...input, _payment_method: "cod" });
+    const { data, error } = await supabase.rpc("place_order_v4", { ...input, _payment_method: "cod" });
     if (error) return void toast.error(error.message);
     clear();
     navigate({ to: "/order-success/$id", params: { id: data }, replace: true });
@@ -226,6 +250,9 @@ function Checkout() {
         try { const result = await confirmPayment({ data: { checkoutId: retryCheckout } }); if (result.orderId) { clear(); navigate({ to: "/order-success/$id", params: { id: result.orderId }, replace: true }); } else toast.info("Payment has not been confirmed. No order was created."); }
         catch (error) { toast.error(error instanceof Error ? error.message : "Please retry confirmation"); } finally { setBusy(false); }
       }}>Retry Payment Confirmation</Button></section>}
+      <GateBuddyCard kitchenId={cart.kitchen_id} kitchenName={cart.kitchen_name} draft={scheduled && date ? { date, time } : null} />
+      {buddyInvite && <div className="rounded-xl border bg-accent p-3 text-xs"><p className="font-semibold">{verifiedBuddy ? "Gate Buddy verified — Delivery ₹0 · Platform ₹0" : buddyInvite.orderId ? "Gate Buddy pending — select the invited kitchen, same address and scheduled window" : "Draft slot invitation — fees stay unchanged until a neighbor has placed an order"}</p><p className="mt-1">The original neighbor order must still be waiting or preparing. Fee eligibility is checked again before payment.</p><Button type="button" size="sm" variant="outline" className="mt-2" onClick={() => setBuddyInvite(null)}>Remove Gate Buddy invitation</Button></div>}
+      {fridayReward.data === true && <p className="rounded-full bg-success/10 px-3 py-2 text-xs font-bold text-success">🔥 Friday Sweet / Buttermilk · ₹0 — streak reward unlocked</p>}
       <BillCard bill={bill} />
       {coupon && bill.couponError && <p className="text-xs text-destructive">Coupon not applied: {bill.couponError}</p>}
 

@@ -23,3 +23,12 @@
 - [x] Add rolling prompts and persisted global Veg Mode across home and menus.
 - [x] Add full-screen search, voice transcription, recent searches and nine photo categories.
 - [x] Test craving/price matching, vegetarian filters and mobile/desktop search interactions; browser voice callbacks exercised with a test substitute, not a real microphone.
+
+## Homestyle search upgrades
+- [x] Normalize dish spelling and search all active kitchens with direct dish additions and explicit cart replacement.
+- [x] Add Sick-Day Care filtering and checkout instructions without overwriting existing preferences.
+- [x] Count delivered weekday streaks and persist Friday rewards through trusted order creation.
+- [x] Add Gate Buddy WhatsApp cards and draft/confirmed scheduled slot links; waive only verified joining neighbor fees, leaving original orders unchanged.
+- [x] Verify mobile/desktop search, simulated voice callbacks and cart replacement; verify signed-in checkout and tracking UI with synthetic responses.
+- [x] Pass all 81 regression tests and 13 database eligibility assertions; clean build.
+- Real microphone transcription, actual WhatsApp delivery and a live paid Gate Buddy order were not exercised; no customer order or payment was created for testing.

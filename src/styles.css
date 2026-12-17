@@ -65,6 +65,7 @@
   --color-veg: var(--veg);
   --color-nonveg: var(--nonveg);
   --color-success: var(--success);
+  --color-care: var(--care);
   --color-scheduled: var(--scheduled);
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --color-sidebar: var(--sidebar);
@@ -78,6 +79,7 @@
 }
 
 :root {
+  --care: oklch(0.44 0.08 185);
   --radius: 0.875rem;
   --background: oklch(0.985 0.006 70);
   --foreground: oklch(0.22 0.02 50);
@@ -119,6 +121,7 @@
 
 .dark {
   color-scheme: dark;
+  --care: oklch(0.8 0.1 185);
   --veg: oklch(0.65 0.16 150);
   --nonveg: oklch(0.65 0.2 27);
   --success: oklch(0.65 0.17 150);

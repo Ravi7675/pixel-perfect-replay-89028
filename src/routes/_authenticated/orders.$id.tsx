@@ -1,3 +1,4 @@
+import { GateBuddyCard } from "@/components/GateBuddyCard";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -130,6 +131,9 @@ function Track() {
         </section>
       )}
 
+      <GateBuddyCard kitchenId={o.kitchen_id} kitchenName={o.kitchens?.name ?? "your kitchen"} invite={o.scheduled_date && o.scheduled_time && ["Placed", "Preparing"].includes(o.status) ? { orderId: o.id, kitchenId: o.kitchen_id, date: o.scheduled_date, time: o.scheduled_time.slice(0, 5) } : null} />
+      {o.friday_reward && <p className="rounded-full bg-success/10 px-3 py-2 text-xs font-bold text-success">🔥 {o.friday_reward}</p>}
+      {o.buddy_order_id && <p className="text-xs font-semibold text-success">Gate Buddy — delivery and platform fees waived</p>}
       <section className="rounded-2xl border bg-card p-4 text-sm">
         <h2 className="mb-2 font-bold">Items</h2>
         {items.map((i) => (

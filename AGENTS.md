@@ -39,3 +39,6 @@ use the editor.
 - Kitchen application status uses owner-scoped queries and filtered Realtime UPDATE subscriptions; refresh query keys after admin decisions so pending/rejected owners are not filtered out.
 - Apply weekday themes centrally through CSS semantic tokens and the root's client-only local-day hook, refreshing at local midnight and tab focus; keep food/status tokens independent so branding never changes their meaning.
 - Keep daily gradient endpoints unshaded and kitchen details on neutral cards; use a four-column, safe-area-aware bottom navigation so bright branding does not compromise mobile layout.
+
+- Compute weekday streaks and assign Friday rewards in shared database functions and the order-insert trigger, so client displays cannot grant rewards.
+- Verify Gate Buddy location, kitchen, slot and distinct customer before pricing payment snapshots; retain confirmed snapshot totals at payment completion, so retries never change a paid amount.
