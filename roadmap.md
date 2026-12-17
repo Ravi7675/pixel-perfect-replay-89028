@@ -1,4 +1,8 @@
 # Current TiffinBlend updates
+## Current info-dialog request
+- [x] Add Streak and Sick-Day Care info dialogs and an active-care explanation banner, without changing eligibility.
+- [x] Darken the home search placeholder and verify dialogs and filter controls on mobile and desktop.
+
 - [ ] Replace darkened weekday gradients with the brighter requested accent palette.
 - [ ] Keep kitchen title details white with dark text and restrained daily accents.
 - [ ] Verify all four mobile navigation icons and full labels at narrow widths, including a populated cart.

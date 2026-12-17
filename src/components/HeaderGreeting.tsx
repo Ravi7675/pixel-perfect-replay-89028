@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { useTiffinStreak } from "@/lib/useTiffinStreak";
 import { useUser } from "@/lib/auth";
 import { firstName, greetingsFor } from "@/lib/greetings";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
 export function HeaderGreeting() {
   const { user } = useUser();
@@ -12,6 +13,7 @@ export function HeaderGreeting() {
   const [now, setNow] = useState<Date | null>(null);
   const [index, setIndex] = useState(0);
   const [granted, setGranted] = useState(false);
+  const [streakInfoOpen, setStreakInfoOpen] = useState(false);
 
   useEffect(() => {
     setNow(new Date());
@@ -51,7 +53,13 @@ export function HeaderGreeting() {
         {text}
       </p>
       <div className="flex shrink-0 items-center gap-1.5">
-      <span title="Delivered Monday–Friday orders; resets Monday" aria-label={`${streak.data ?? 0} of 5 tiffin streak`} className="whitespace-nowrap rounded-full bg-white/20 px-2 py-1.5 text-[10px] font-bold">🔥 {streak.data ?? 0}/5 Streak</span>
+      <button type="button" onClick={() => setStreakInfoOpen(true)} aria-haspopup="dialog" aria-expanded={streakInfoOpen} aria-label={`${streak.data ?? 0} of 5 tiffin streak`} className="whitespace-nowrap rounded-full bg-white/20 px-2 py-1.5 text-[10px] font-bold">🔥 {streak.data ?? 0}/5 Streak</button>
+      <Dialog open={streakInfoOpen} onOpenChange={setStreakInfoOpen}>
+        <DialogContent className="w-[calc(100%-2rem)] max-w-sm rounded-2xl text-foreground">
+          <DialogTitle>🔥 Tiffin Streak</DialogTitle>
+          <DialogDescription className="leading-relaxed">🔥 Tiffin Streak: Order 5 weekdays in a row (Mon–Fri) to unlock a FREE Friday Sweet or Buttermilk automatically—no promo code needed.</DialogDescription>
+        </DialogContent>
+      </Dialog>
       <button type="button" onClick={enable} aria-label={granted ? "Meal alerts on — send a test alert" : "Turn on meal alerts"}
         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/20">
         {granted ? <BellRing className="h-5 w-5" aria-hidden="true" /> : <Bell className="h-5 w-5" aria-hidden="true" />}

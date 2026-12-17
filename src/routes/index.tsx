@@ -6,7 +6,8 @@ import { toast } from "sonner";
 import { lookupLocation } from "@/lib/geocoding.functions";
 import { useCustomerPlace } from "@/lib/customerPlace";
 import { z } from "zod";
-import { Star, Clock } from "lucide-react";
+import { Star, Clock, Info } from "lucide-react";
+import { Dialog, DialogTrigger, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { RollingSearch } from "@/components/RollingSearch";
 import { FoodSearchOverlay } from "@/components/FoodSearchOverlay";
 import { Switch } from "@/components/ui/switch";
@@ -167,7 +168,16 @@ function Home() {
       {buddyInvite && <div className="mx-4 mt-3 rounded-xl border bg-accent p-3 text-xs"><p className="font-semibold">Gate Buddy invitation received</p><p className="mt-1">Order to the same PG / Tech-Park address and window to qualify. Your address and eligibility are verified at checkout.</p><Link to="/kitchen/$id" params={{ id: buddyInvite.kitchenId }} className="mt-2 inline-block font-bold text-accent-foreground">Browse invited kitchen →</Link></div>}
       {place?.outside && <p role="status" className="mx-4 mt-3 rounded-xl border bg-muted px-3 py-2 text-xs text-muted-foreground">Not yet live in {place.town} — browsing Marathahalli kitchens</p>}
       <div className="flex gap-2 overflow-x-auto px-4 py-3">
-        <button type="button" aria-pressed={sickDay} onClick={() => toggle("sick")} className={`shrink-0 rounded-full border border-care/30 px-3 py-1.5 text-xs font-semibold text-care ${sickDay ? "bg-care/15" : "bg-care/5"}`}>🥣 Sick-Day Care</button>
+        <div className={`flex shrink-0 items-center rounded-full border border-care/30 text-xs font-semibold text-care ${sickDay ? "bg-care/15" : "bg-care/5"}`}>
+          <button type="button" aria-pressed={sickDay} onClick={() => toggle("sick")} className="rounded-l-full py-1.5 pl-3 pr-1">🥣 Sick-Day Care</button>
+          <Dialog>
+            <DialogTrigger asChild><button type="button" aria-label="About Sick-Day Care" className="flex min-h-8 w-8 items-center justify-center rounded-full"><Info className="h-3.5 w-3.5" aria-hidden="true" /></button></DialogTrigger>
+            <DialogContent className="w-[calc(100%-2rem)] max-w-sm rounded-2xl">
+              <DialogTitle>🥣 Sick-Day Care</DialogTitle>
+              <DialogDescription className="leading-relaxed">Shows gentle meals (Khichdi, Curd Rice, Idli, Rasam) and auto-instructs the kitchen: Zero spice, soft-cooked, silent gate drop.</DialogDescription>
+            </DialogContent>
+          </Dialog>
+        </div>
         {CHIPS.map((c) => (
           <button
             key={c.id}
@@ -180,7 +190,7 @@ function Home() {
         ))}
       </div>
 
-      {sickDay && <p className="mx-4 mb-3 rounded-xl bg-care/10 px-3 py-2 text-xs text-care">Gentle meal suggestions, not medical advice. Confirm ingredients and preparation with your kitchen.</p>}
+      {sickDay && <div role="status" className="mx-4 mb-3 rounded-xl bg-care/10 px-3 py-2 text-xs leading-relaxed text-care"><p>Shows gentle meals (Khichdi, Curd Rice, Idli, Rasam) and auto-instructs the kitchen: Zero spice, soft-cooked, silent gate drop.</p><p className="mt-1">Not medical advice. Confirm ingredients and preparation with your kitchen.</p></div>}
       <section className="space-y-3 px-4">
         <h1 className="text-base font-bold">{list.length} kitchens in {area}</h1>
         {list.length === 0 && (

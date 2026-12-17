@@ -15,7 +15,7 @@ export function RollingSearch({ query, onOpen }: { query: string; onOpen: () => 
   return <div className="flex min-w-0 flex-1 items-center rounded-xl bg-card text-foreground shadow-sm">
     <button type="button" aria-label="Search dish or restaurant" onClick={onOpen} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden px-3 py-3 text-left text-xs sm:text-sm">
       <Search className="pointer-events-none h-4 w-4 shrink-0 text-muted-foreground" />
-      <span key={query || focused ? "static" : index} className={`pointer-events-none truncate text-muted-foreground ${!query && !focused && playing ? "rolling-prompt" : ""}`}>
+      <span key={query || focused ? "static" : index} className={`pointer-events-none truncate text-gray-500 ${!query && !focused && playing ? "rolling-prompt" : ""}`}>
         {query || (focused ? "Search dish or restaurant..." : `Search '${ROLLING_SEARCHES[index] ?? "Paneer"}'...`)}
       </span>
     </button>
