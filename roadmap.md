@@ -47,3 +47,8 @@
 - [x] Verify mobile/desktop search, simulated voice callbacks and cart replacement; verify signed-in checkout and tracking UI with synthetic responses.
 - [x] Pass all 81 regression tests and 13 database eligibility assertions; clean build.
 - Real microphone transcription, actual WhatsApp delivery and a live paid Gate Buddy order were not exercised; no customer order or payment was created for testing.
+
+## Preferred language and localized meals
+- [x] Add post-login picker and Account language setting with account-persisted preference and legacy browser preference support.
+- [x] Localize personalized greetings and welcome/meal-time alerts for all five languages.
+- [x] Verify preference behavior, translations, notification timing and mobile/desktop dialogs: 106 tests passed; browser checks used a synthetic customer, intercepted account updates and simulated system notifications. No real customer preference was changed.

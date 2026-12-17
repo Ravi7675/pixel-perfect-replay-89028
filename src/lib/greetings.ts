@@ -1,10 +1,13 @@
+import { translatedGreetings, type MealLanguage } from "./mealLanguages";
+
 export function firstName(fullName: string | null | undefined) {
   const name = fullName?.trim().split(/\s+/)[0];
   return name || "Foodie";
 }
 
 /** Rotating header greetings for the given local time. */
-export function greetingsFor(date: Date, name: string): string[] {
+export function greetingsFor(date: Date, name: string, language: MealLanguage = "en"): string[] {
+  if (language !== "en") return translatedGreetings(date, name, language);
   const minutes = date.getHours() * 60 + date.getMinutes();
   const sunday = date.getDay() === 0;
   const between = (start: number, end: number) => minutes >= start && minutes < end;

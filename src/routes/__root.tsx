@@ -16,6 +16,7 @@ import { VegModeProvider } from "@/lib/vegMode";
 import { BottomNav } from "@/components/BottomNav";
 import { AdminApprovalAlerts } from "@/components/AdminApprovalAlerts";
 import { useDailyTheme } from "@/lib/dailyTheme";
+import { PreferredLanguageProvider } from "@/lib/preferredLanguage";
 import { supabase } from "@/integrations/supabase/client";
 
 import appCss from "../styles.css?url";
@@ -144,13 +145,13 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <AdminApprovalAlerts><VegModeProvider><CustomerPlaceProvider><CartProvider>
+      <PreferredLanguageProvider><AdminApprovalAlerts><VegModeProvider><CustomerPlaceProvider><CartProvider>
         <div className="mx-auto min-h-screen max-w-md bg-background pb-[calc(5rem_+_env(safe-area-inset-bottom))]">
           <Outlet />
         </div>
         <BottomNav />
         <Toaster position="top-center" />
-      </CartProvider></CustomerPlaceProvider></VegModeProvider></AdminApprovalAlerts>
+      </CartProvider></CustomerPlaceProvider></VegModeProvider></AdminApprovalAlerts></PreferredLanguageProvider>
     </QueryClientProvider>
   );
 }

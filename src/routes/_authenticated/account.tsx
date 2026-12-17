@@ -1,11 +1,13 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChefHat, Bike, Shield, MapPin, ReceiptText, Store, LogOut, ChevronRight } from "lucide-react";
+import { ChefHat, Bike, Shield, MapPin, ReceiptText, Store, LogOut, ChevronRight, Languages } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useRoles } from "@/lib/auth";
 import { ADMIN_EMAIL } from "@/lib/constants";
 import { Button } from "@/components/ui/button";
 import { AdminPendingBadge } from "@/components/AdminApprovalAlerts";
+import { usePreferredLanguage } from "@/lib/preferredLanguage";
+import { LANGUAGES } from "@/lib/mealLanguages";
 
 export const Route = createFileRoute("/_authenticated/account")({
   head: () => ({ meta: [{ title: "Account — TiffinBlend" }, { name: "description", content: "Manage your TiffinBlend profile, addresses and orders." }, { property: "og:title", content: "Account — TiffinBlend" }, { property: "og:description", content: "Manage your TiffinBlend profile, addresses and orders." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
@@ -23,6 +25,7 @@ function Row({ to, icon, label, sub, badge }: { to: "/doorsteps" | "/orders" | "
 }
 
 function Account() {
+  const { language, openPicker } = usePreferredLanguage();
   const { user } = Route.useRouteContext();
   const roles = useRoles(user.id);
   const qc = useQueryClient();
@@ -48,6 +51,11 @@ function Account() {
         {profile.data?.phone && <p className="text-sm opacity-90">{profile.data.phone}</p>}
       </div>
       <div className="divide-y rounded-2xl border bg-card">
+        <button type="button" onClick={openPicker} className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3.5 text-left">
+          <Languages className="h-5 w-5 text-primary" aria-hidden="true" />
+          <span><span className="block text-sm font-semibold">Preferred Language</span><span className="block text-xs text-muted-foreground">{LANGUAGES.find(option => option.code === language)?.label}</span></span>
+          <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+        </button>
         <Row to="/orders" icon={<ReceiptText className="h-5 w-5" />} label="My Orders" />
         <Row to="/doorsteps" icon={<MapPin className="h-5 w-5" />} label="Saved Doorsteps" sub="Home, Work/PG, Other" />
       </div>
