@@ -1,4 +1,9 @@
 # Current TiffinBlend updates
+## AI Help and Support
+- [x] Add local smart FAQ matching with quick questions and accurate live-policy answers.
+- [x] Add the support chat to Account and Order Tracking with order-aware cancellation and WhatsApp escalation.
+- [x] Test matching, prefilled support details, cancellation actions and mobile/desktop chat usability: 150 tests passed; both viewports verified with synthetic customer/order responses. No real cancellation or WhatsApp message was sent.
+
 ## Kitchen approval alerts
 - [x] Add admin-only live pending counts and deduplicated toast/browser registration alerts.
 - [x] Move pending kitchens to the top of Admin Overview with one-tap approval decisions and notification permission control.

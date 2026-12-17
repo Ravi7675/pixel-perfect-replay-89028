@@ -3,7 +3,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Check, Phone, Star, RotateCcw } from "lucide-react";
+import { Check, Phone, Star, RotateCcw, CircleHelp } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useCart } from "@/lib/cart";
 import { inr } from "@/lib/pricing";
@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { ScheduledBadge } from "@/components/ScheduledBadge";
 import { cancellationClosedMessage, cancellationRemaining, countdown, etaRemaining, kitchenConfirmationDelayed, useOrderClock } from "@/lib/orderTiming";
 import { GATE_DROP_NOTE } from "@/lib/orderPreferences";
+import { SupportChatDialog } from "@/components/SupportChat";
 
 export const Route = createFileRoute("/_authenticated/orders/$id")({
   head: () => ({ meta: [{ title: "Track Order — TiffinBlend" }, { name: "description", content: "Track your TiffinBlend meal, delivery date, slot and order bill." }, { property: "og:title", content: "Track Order — TiffinBlend" }, { property: "og:description", content: "Track your TiffinBlend meal, delivery date, slot and order bill." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
@@ -21,8 +22,10 @@ export const Route = createFileRoute("/_authenticated/orders/$id")({
 
 function Track() {
   const { id } = Route.useParams();
+  const { user } = Route.useRouteContext();
   const now = useOrderClock();
   const [cancelling, setCancelling] = useState(false);
+  const [supportOpen, setSupportOpen] = useState(false);
   const qc = useQueryClient();
   const { load } = useCart();
   const navigate = useNavigate();
@@ -114,6 +117,7 @@ function Track() {
         )}
         <Button variant="outline" asChild><a href="tel:+918041000000"><Phone className="h-4 w-4" /> Support</a></Button>
       </div>
+      <Button variant="outline" className="w-full" onClick={() => setSupportOpen(true)}><CircleHelp className="h-4 w-4" /> Need Help?</Button>
 
       {o.status !== "Cancelled" && o.status !== "Delivered" && (cancellationSeconds > 0 ? <Button variant="destructive" className="h-auto min-h-12 w-full whitespace-normal py-3 text-center text-sm" disabled={cancelling} onClick={cancel}>{cancelling ? "Cancelling…" : o.scheduled_date ? `Cancel Order (${countdown(cancellationSeconds)} left — free cancellation until 60 mins before delivery)` : `Cancel Order (${countdown(cancellationSeconds)} left)`}</Button> : <p className="rounded-md bg-muted p-3 text-sm font-semibold">{cancellationClosedMessage(o)}</p>)}
 
@@ -155,6 +159,7 @@ function Track() {
         {o.cooking_instructions && <p className="mt-2 text-xs">Cooking Notes: {o.cooking_instructions}</p>}
         {o.delivery_instructions && <p className="mt-2 text-xs">Delivery Instructions: {o.delivery_instructions}</p>}
       </section>
+      <SupportChatDialog open={supportOpen} onOpenChange={setSupportOpen} customerName={typeof user.user_metadata["full_name"] === "string" ? user.user_metadata["full_name"] : "Customer"} order={{ id: o.id, canCancel: cancellationSeconds > 0 }} onCancel={cancel} cancelling={cancelling} />
     </div>
   );
 }

@@ -44,3 +44,4 @@ use the editor.
 - Compute weekday streaks and assign Friday rewards in shared database functions and the order-insert trigger, so client displays cannot grant rewards.
 - Verify Gate Buddy location, kitchen, slot and distinct customer before pricing payment snapshots; retain confirmed snapshot totals at payment completion, so retries never change a paid amount.
 - Keep device meal alerts in one notification helper with a notification-only worker (no fetch/caching), published-site registration guards, click-initiated permission and persistent local-day slot claims; this prevents preview interception and duplicate reminders.
+- Keep support FAQ matching local and the visible chat on AI Elements, with order cancellations delegated to the existing authenticated handler; this provides instant answers without external model charges or a second mutation path.
