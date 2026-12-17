@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { areaFromCoordinates, DEFAULT_AREA, savedArea, placeFromGeocode, locationLabel } from "@/lib/customerLocation";
+import { mapResultSchema } from "@/lib/geocoding";
 
 describe("customer location", () => {
   it.each([
@@ -32,6 +33,17 @@ describe("customer location", () => {
 
   it("skips inactive service hubs", () => {
     expect(areaFromCoordinates(12.9592, 77.6974, ["Whitefield", "Koramangala"])).toBe("Whitefield");
+  });
+
+  it("accepts parsed map addresses with explicitly undefined optional fields", () => {
+    const result = mapResultSchema.parse({
+      lat: "12.9592", lon: "77.6974", display_name: "Brookefield, Bengaluru",
+      address: { neighbourhood: undefined, suburb: "Brookefield", city: "Bengaluru", road: undefined },
+    });
+    const place = placeFromGeocode(result.address, result.lat, result.lon);
+    expect(locationLabel(place)).toBe("Brookefield, Bengaluru");
+    expect(place.address).toBe("Brookefield, Bengaluru");
+    expect(place.hub).toBe("Marathahalli");
   });
 
   it("preserves small towns and villages while browsing Marathahalli kitchens", () => {

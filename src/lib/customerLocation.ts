@@ -1,4 +1,5 @@
 import { AREAS } from "@/lib/constants";
+import type { MapResult } from "@/lib/geocoding";
 
 export const AREA_STORAGE_KEY = "tiffinblend-area";
 export const DEFAULT_AREA = "Marathahalli";
@@ -65,17 +66,7 @@ export function locationLabel(place: CustomerPlace) {
   return [...new Set([place.locality, place.town].filter(Boolean))].join(", ");
 }
 
-export type GeocodedAddress = {
-  neighbourhood?: string;
-  suburb?: string;
-  quarter?: string;
-  city?: string;
-  town?: string;
-  village?: string;
-  municipality?: string;
-  road?: string;
-  postcode?: string;
-};
+export type GeocodedAddress = MapResult["address"];
 
 export function placeFromGeocode(address: GeocodedAddress, latitude: number, longitude: number, activeAreas: readonly string[] = LOCATION_AREAS): CustomerPlace {
   const town = address.city || address.town || address.village || address.municipality || (insideBengaluru(latitude, longitude) ? "Bengaluru" : "your area");
