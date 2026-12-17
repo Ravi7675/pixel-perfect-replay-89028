@@ -25,10 +25,25 @@ describe("customer location", () => {
 
   it("shows the exact layout separately from its closest active kitchen hub", () => {
     const place = placeFromGeocode({ neighbourhood: "AECS Layout", suburb: "Brookefield", city: "Bengaluru", road: "1st Main Road" }, 12.9592, 77.6974);
-    expect(locationLabel(place)).toBe("AECS Layout, Bengaluru");
+    expect(locationLabel(place)).toBe("AECS Layout, Brookefield");
     expect(place.hub).toBe("Marathahalli");
     expect(place.outside).toBe(false);
-    expect(place.address).toBe("1st Main Road, AECS Layout, Bengaluru");
+    expect(place.address).toBe("1st Main Road, AECS Layout, Brookefield, Bengaluru");
+  });
+
+  it("shows the returned layout and parent locality without substituting the kitchen hub", () => {
+    const place = placeFromGeocode({ neighbourhood: "AECS Layout", suburb: "Marathahalli", city: "Bengaluru" }, 12.9592, 77.6974, ["Whitefield"]);
+    expect(locationLabel(place)).toBe("AECS Layout, Marathahalli");
+    expect(place.hub).toBe("Whitefield");
+    expect(place.outside).toBe(false);
+  });
+
+  it("keeps a small town name even when a broader city is returned", () => {
+    const place = placeFromGeocode({ neighbourhood: "Gandhi Nagar", suburb: "Ward 1", town: "Channapatna", city: "Ramanagara" }, 12.65, 77.2);
+    expect(locationLabel(place)).toBe("Gandhi Nagar, Channapatna");
+    expect(place.town).toBe("Channapatna");
+    expect(place.hub).toBe("Marathahalli");
+    expect(place.outside).toBe(true);
   });
 
   it("skips inactive service hubs", () => {

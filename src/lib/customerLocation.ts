@@ -48,6 +48,7 @@ export function areaFromCoordinates(latitude: number, longitude: number, activeA
 
 export type CustomerPlace = {
   locality: string;
+  sublocality?: string;
   town: string;
   hub: string;
   outside: boolean;
@@ -63,15 +64,16 @@ export function manualPlace(locality: string, town: string): CustomerPlace {
 }
 
 export function locationLabel(place: CustomerPlace) {
-  return [...new Set([place.locality, place.town].filter(Boolean))].join(", ");
+  return [...new Set([place.locality, place.outside ? place.town : place.sublocality || place.town].filter(Boolean))].join(", ");
 }
 
 export type GeocodedAddress = MapResult["address"];
 
 export function placeFromGeocode(address: GeocodedAddress, latitude: number, longitude: number, activeAreas: readonly string[] = LOCATION_AREAS): CustomerPlace {
-  const town = address.city || address.town || address.village || address.municipality || (insideBengaluru(latitude, longitude) ? "Bengaluru" : "your area");
+  const town = address.town || address.village || address.city || address.municipality || (insideBengaluru(latitude, longitude) ? "Bengaluru" : "your area");
   const locality = address.neighbourhood || address.suburb || address.quarter || town;
   const outside = !insideBengaluru(latitude, longitude) || !/^(bengaluru|bangalore)$/i.test(town);
   const hub = outside ? DEFAULT_AREA : areaFromCoordinates(latitude, longitude, activeAreas);
-  return { locality, town, hub, outside, address: [...new Set([address.road, locality, town, address.postcode].filter(Boolean))].join(", ") };
+  const sublocality = address.suburb && address.suburb !== locality && address.suburb !== town ? address.suburb : null;
+  return { locality, ...(sublocality ? { sublocality } : {}), town, hub, outside, address: [...new Set([address.road, locality, sublocality, town, address.postcode].filter(Boolean))].join(", ") };
 }

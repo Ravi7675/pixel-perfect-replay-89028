@@ -1,4 +1,9 @@
 # Current TiffinBlend updates
+## Exact GPS and demo login request
+- [x] Preserve the returned layout and parent suburb in the GPS pill, and specific small-town names in the outside-Bengaluru note; verify hub mapping.
+- [x] Verify location tests and mobile/desktop GPS flow using controlled map responses; 22 location/geocoding/demo-safety tests passed.
+- [x] User confirmed keeping Email or Google for real accounts and the public 123456 demo isolated; unsafe phone-derived credentials were not enabled.
+
 ## Current info-dialog request
 - [x] Add Streak and Sick-Day Care info dialogs and an active-care explanation banner, without changing eligibility.
 - [x] Darken the home search placeholder and verify dialogs and filter controls on mobile and desktop.
