@@ -92,6 +92,20 @@
       "when": 1797500604082,
       "tag": "0012_claim_rider_for_live_gps",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797509659540,
+      "tag": "0013_delayed_unaccepted_order_cancellation",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797509850995,
+      "tag": "0014_restore_late_night_cancellation_rollover",
+      "breakpoints": true
     }
   ]
 }

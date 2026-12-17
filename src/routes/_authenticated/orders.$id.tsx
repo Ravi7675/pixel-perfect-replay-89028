@@ -11,7 +11,7 @@ import { ORDER_STEPS, type OrderItem } from "@/lib/constants";
 import { VegMark } from "@/components/VegMark";
 import { Button } from "@/components/ui/button";
 import { ScheduledBadge } from "@/components/ScheduledBadge";
-import { cancellationClosedMessage, cancellationRemaining, countdown, kitchenConfirmationDelayed, useOrderClock } from "@/lib/orderTiming";
+import { canCancelOrder, cancellationClosedMessage, cancellationRemaining, countdown, kitchenConfirmationDelayed, useOrderClock } from "@/lib/orderTiming";
 import { GATE_DROP_NOTE } from "@/lib/orderPreferences";
 import { SupportChatDialog } from "@/components/SupportChat";
 import { RiderTrackingCard } from "@/components/RiderTrackingCard";
@@ -48,13 +48,15 @@ function Track() {
   const items = o.items as unknown as OrderItem[];
   const stepIdx = ORDER_STEPS.indexOf(o.status as (typeof ORDER_STEPS)[number]);
   const cancellationSeconds = cancellationRemaining(o, now);
+  const delayedConfirmation = kitchenConfirmationDelayed(o, now);
+  const canCancel = canCancelOrder(o, now);
   const stageMessage = deliveryStageMessage(o.status, o.kitchens?.area ?? "your area");
-  const timeline = ["Order Placed & Confirmed", "Kitchen Preparing Your Meal", "Picked Up & Out for Delivery", "Delivered at Doorstep"];
-  const durations = ["Confirmation", `Kitchen estimate: ${o.prep_time_mins} mins`, "Live traffic dependent", ""];
+  const timeline = [o.status === "Placed" ? "Order Placed (Awaiting Kitchen Acceptance)" : "Order Placed & Confirmed", "Kitchen Preparing Your Meal", "Picked Up & Out for Delivery", "Delivered at Doorstep"];
+  const durations = [o.status === "Placed" ? "Awaiting acceptance" : "Confirmed", o.status === "Placed" ? "Prep time set on acceptance" : `Kitchen estimate: ${o.prep_time_mins} mins`, "Live traffic dependent", ""];
   const refresh = () => qc.invalidateQueries({ queryKey: ["order", id] });
 
   const cancel = async () => {
-    if (cancellationSeconds <= 0) return;
+    if (!canCancel) return;
     setCancelling(true);
     try {
       const { error } = await supabase.rpc("update_order_status", { _order_id: id, _status: "Cancelled" });
@@ -86,7 +88,7 @@ function Track() {
         {o.status === "Placed" && (
           <div className="mt-3" aria-live="polite">
             <p className="text-sm font-semibold">Waiting for kitchen confirmation...</p>
-            {kitchenConfirmationDelayed(o, now) && <p role="alert" className="mt-2 inline-flex rounded-full bg-destructive/10 px-3 py-1 text-xs font-bold text-destructive">Delayed — Kitchen confirmation pending (Call Support or Cancel)</p>}
+            {delayedConfirmation && <p role="alert" className="mt-2 inline-flex rounded-full bg-destructive/10 px-3 py-1 text-xs font-bold text-destructive">Delayed — Kitchen confirmation pending (Call Support or Cancel)</p>}
           </div>
         )}
       </div>
@@ -122,11 +124,11 @@ function Track() {
         {o.kitchens?.phone && (
           <Button variant="outline" asChild><a href={`tel:${o.kitchens.phone}`}><Phone className="h-4 w-4" /> Call Kitchen</a></Button>
         )}
-        <Button variant="outline" asChild><a href="tel:+918041000000"><Phone className="h-4 w-4" /> Support</a></Button>
+        <Button variant="outline" onClick={() => setSupportOpen(true)}><CircleHelp className="h-4 w-4" /> Support</Button>
       </div>
       <Button variant="outline" className="w-full" onClick={() => setSupportOpen(true)}><CircleHelp className="h-4 w-4" /> Need Help?</Button>
 
-      {o.status !== "Cancelled" && o.status !== "Delivered" && (cancellationSeconds > 0 ? <Button variant="destructive" className="h-auto min-h-12 w-full whitespace-normal py-3 text-center text-sm" disabled={cancelling} onClick={cancel}>{cancelling ? "Cancelling…" : o.scheduled_date ? `Cancel Order (${countdown(cancellationSeconds)} left — free cancellation until 60 mins before delivery)` : `Cancel Order (${countdown(cancellationSeconds)} left)`}</Button> : <p className="rounded-md bg-muted p-3 text-sm font-semibold">{cancellationClosedMessage(o)}</p>)}
+      {o.status !== "Cancelled" && o.status !== "Delivered" && (canCancel ? <Button variant="destructive" className="h-auto min-h-12 w-full whitespace-normal py-3 text-center text-sm" disabled={cancelling} onClick={cancel}>{cancelling ? "Cancelling…" : delayedConfirmation ? "Cancel Order — kitchen confirmation delayed" : o.scheduled_date ? `Cancel Order (${countdown(cancellationSeconds)} left — free cancellation until 60 mins before delivery)` : `Cancel Order (${countdown(cancellationSeconds)} left)`}</Button> : <p className="rounded-md bg-muted p-3 text-sm font-semibold">{cancellationClosedMessage(o)}</p>)}
 
       {o.status === "Delivered" && (
         <section className="space-y-3 rounded-2xl border bg-card p-4">
@@ -166,7 +168,7 @@ function Track() {
         {o.cooking_instructions && <p className="mt-2 text-xs">Cooking Notes: {o.cooking_instructions}</p>}
         {o.delivery_instructions && <p className="mt-2 text-xs">Delivery Instructions: {o.delivery_instructions}</p>}
       </section>
-      <SupportChatDialog open={supportOpen} onOpenChange={setSupportOpen} customerName={typeof user.user_metadata["full_name"] === "string" ? user.user_metadata["full_name"] : "Customer"} order={{ id: o.id, canCancel: cancellationSeconds > 0 }} onCancel={cancel} cancelling={cancelling} />
+      <SupportChatDialog open={supportOpen} onOpenChange={setSupportOpen} customerName={typeof user.user_metadata["full_name"] === "string" ? user.user_metadata["full_name"] : "Customer"} order={{ id: o.id, canCancel }} onCancel={cancel} cancelling={cancelling} />
     </div>
   );
 }

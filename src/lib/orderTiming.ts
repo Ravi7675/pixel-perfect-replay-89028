@@ -27,6 +27,9 @@ export function cancellationRemaining(order: TimedOrder, now: Date) {
   const deadline = scheduled === null ? new Date(order.created_at).getTime() + 120000 : scheduled - 3600000;
   return Math.max(0, Math.ceil((deadline - now.getTime()) / 1000));
 }
+export function canCancelOrder(order: TimedOrder, now: Date) {
+  return cancellationRemaining(order, now) > 0 || kitchenConfirmationDelayed(order, now);
+}
 export function countdown(seconds: number) {
   return `${Math.floor(seconds / 60).toString().padStart(2, "0")}:${(seconds % 60).toString().padStart(2, "0")}`;
 }

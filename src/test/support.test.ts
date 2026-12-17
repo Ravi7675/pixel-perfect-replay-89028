@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   answerSupportQuestion,
   matchSupportTopic,
+  needsHumanSupport,
   supportWhatsAppUrl,
   SUPPORT_QUESTIONS,
 } from "@/lib/support";
@@ -39,7 +40,7 @@ describe("accurate policy answers", () => {
     const answer = answerSupportQuestion("My order is delayed by more than 30 minutes");
     expect(answer.text).toContain("more than 15 minutes");
     expect(answer.text).toContain("more than 30 minutes");
-    expect(answer.text).toContain("cancel here immediately");
+    expect(answer.text).toContain("cancel here while cancellation is available");
   });
   it("explains both cancellation windows and the refund timeline", () => {
     const answer = answerSupportQuestion("What is your refund and cancellation policy?");
@@ -47,6 +48,8 @@ describe("accurate policy answers", () => {
     expect(answer.text).toContain("60 minutes before");
     expect(answer.text).toContain("3–5 business days");
     expect(answer.text).toContain("Razorpay UPI/card");
+    expect(answer.text).toContain("more than 15 minutes");
+    expect(answer.text).toContain("cancellation reopens");
   });
   it("gives the exact coupon and free-delivery thresholds", () => {
     const answer = answerSupportQuestion("What offers and delivery fees do you have?");
@@ -72,6 +75,13 @@ describe("accurate policy answers", () => {
 });
 
 describe("WhatsApp escalation", () => {
+  it("escalates unmatched questions and explicit human-support requests immediately", () => {
+    expect(answerSupportQuestion("Tell me a joke").escalate).toBe(true);
+    expect(answerSupportQuestion("How does Sick-Day Care work?").escalate).toBe(false);
+    expect(needsHumanSupport("I want a human agent")).toBe(true);
+    expect(needsHumanSupport("I need to make a complaint")).toBe(true);
+    expect(answerSupportQuestion("Can I cancel? Please connect me on WhatsApp").escalate).toBe(true);
+  });
   it("prefills the customer name and full active order ID", () => {
     const url = new URL(supportWhatsAppUrl("Ravi Varma", "123e4567-e89b-42d3-a456-426614174000")!);
     expect(url.origin).toBe("https://wa.me");
@@ -81,9 +91,10 @@ describe("WhatsApp escalation", () => {
       "Order ID: 123e4567-e89b-42d3-a456-426614174000",
     );
   });
-  it("supports Account chats without inventing an order ID", () => {
-    const url = new URL(supportWhatsAppUrl("")!);
+  it("supports Account chats without inventing an order ID and includes the query", () => {
+    const url = new URL(supportWhatsAppUrl("", undefined, "My coupon question")!);
     expect(url.searchParams.get("text")).toContain("my name is Customer");
     expect(url.searchParams.get("text")).not.toContain("Order ID");
+    expect(url.searchParams.get("text")).toContain("My question: My coupon question");
   });
 });

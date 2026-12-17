@@ -29,8 +29,38 @@ import {
   type SupportTopic,
 } from "@/lib/support";
 
-type ChatMessage = { id: number; role: "assistant" | "user"; text: string; topic?: SupportTopic };
+type ChatMessage = {
+  id: number;
+  role: "assistant" | "user";
+  text: string;
+  topic?: SupportTopic;
+  query?: string;
+  feedback?: "pending" | "helpful" | "escalated";
+  escalated?: boolean;
+};
 type OrderSupport = { id: string; canCancel: boolean };
+
+function WhatsAppButton({ url }: { url: string | null }) {
+  return (
+    <Button
+      asChild={Boolean(url)}
+      disabled={!url}
+      variant="outline"
+      size="sm"
+      className="h-auto min-h-9 w-full whitespace-normal border-success bg-success py-2 font-bold text-primary-foreground hover:bg-success/90 hover:text-primary-foreground"
+    >
+      {url ? (
+        <a href={url} target="_blank" rel="noreferrer">
+          <PhoneCall className="h-4 w-4" /> Talk to Human Support on WhatsApp
+        </a>
+      ) : (
+        <>
+          <PhoneCall className="h-4 w-4" /> Talk to Human Support on WhatsApp
+        </>
+      )}
+    </Button>
+  );
+}
 
 function SupportComposer({ onAsk }: { onAsk: (question: string) => void }) {
   const { textInput } = usePromptInputController();
@@ -79,8 +109,6 @@ export function SupportChatDialog({
       text: `Hi ${customerName.trim().split(/\s+/)[0] || "there"}! 👋 I’m your TiffinBlend support assistant. Choose a question below or type what you need help with.`,
     },
   ]);
-  const whatsappUrl = supportWhatsAppUrl(customerName, order?.id);
-
   const ask = (question: string) => {
     const clean = question.trim();
     if (!clean) return;
@@ -93,8 +121,36 @@ export function SupportChatDialog({
     setMessages((current) => [
       ...current,
       { id: userId, role: "user", text: clean },
-      { id: assistantId, role: "assistant", text: answer.text, topic: answer.topic },
+      {
+        id: assistantId,
+        role: "assistant",
+        text: answer.text,
+        topic: answer.topic,
+        query: clean,
+        feedback: "pending",
+        escalated: answer.escalate,
+      },
     ]);
+  };
+
+  const markHelpful = (messageId: number) => {
+    const gratitudeId = nextId.current++;
+    setMessages((current) => [
+      ...current.map((message) =>
+        message.id === messageId ? { ...message, feedback: "helpful" as const } : message,
+      ),
+      { id: gratitudeId, role: "assistant", text: "Glad I could help! Enjoy your meal 🍱" },
+    ]);
+  };
+
+  const escalate = (messageId: number) => {
+    setMessages((current) =>
+      current.map((message) =>
+        message.id === messageId
+          ? { ...message, feedback: "escalated" as const, escalated: true }
+          : message,
+      ),
+    );
   };
 
   return (
@@ -132,39 +188,75 @@ export function SupportChatDialog({
 
         <Conversation className="min-h-0 flex-1" aria-live="polite">
           <ConversationContent className="gap-5 p-4">
-            {messages.map((message) => (
-              <Message key={message.id} from={message.role} className="max-w-[94%]">
-                <MessageContent
-                  className={
-                    message.role === "user"
-                      ? "group-[.is-user]:bg-primary group-[.is-user]:text-primary-foreground"
-                      : "px-0"
-                  }
-                >
-                  {message.role === "assistant" ? (
-                    <MessageResponse>{message.text}</MessageResponse>
-                  ) : (
-                    <p className="whitespace-pre-wrap">{message.text}</p>
-                  )}
-                </MessageContent>
-                {message.id === messages.at(-1)?.id &&
-                  message.role === "assistant" &&
-                  (message.topic === "delay" || message.topic === "cancellation") &&
-                  order?.canCancel &&
-                  onCancel && (
-                    <Button
-                      type="button"
-                      variant="destructive"
-                      size="sm"
-                      className="w-fit"
-                      disabled={cancelling}
-                      onClick={onCancel}
-                    >
-                      {cancelling ? "Cancelling…" : "Cancel this order"}
-                    </Button>
-                  )}
-              </Message>
-            ))}
+            {messages.map((message) => {
+              const whatsappUrl =
+                message.role === "assistant" && message.query
+                  ? supportWhatsAppUrl(customerName, order?.id, message.query)
+                  : null;
+              return (
+                <Message key={message.id} from={message.role} className="max-w-[94%]">
+                  <MessageContent
+                    className={
+                      message.role === "user"
+                        ? "group-[.is-user]:bg-primary group-[.is-user]:text-primary-foreground"
+                        : "rounded-2xl border bg-card px-4 py-3"
+                    }
+                  >
+                    {message.role === "assistant" ? (
+                      <MessageResponse>{message.text}</MessageResponse>
+                    ) : (
+                      <p className="whitespace-pre-wrap">{message.text}</p>
+                    )}
+                    {message.feedback === "pending" && (
+                      <div className="mt-3 border-t pt-3">
+                        <p className="mb-2 text-xs font-semibold text-muted-foreground">
+                          Did this help?
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => markHelpful(message.id)}
+                          >
+                            Yes, thanks!
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => escalate(message.id)}
+                          >
+                            Still need help -&gt; WhatsApp
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                    {message.escalated && (
+                      <div className="mt-3">
+                        <WhatsAppButton url={whatsappUrl} />
+                      </div>
+                    )}
+                  </MessageContent>
+                  {message.id === messages.at(-1)?.id &&
+                    message.role === "assistant" &&
+                    (message.topic === "delay" || message.topic === "cancellation") &&
+                    order?.canCancel &&
+                    onCancel && (
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="sm"
+                        className="w-fit"
+                        disabled={cancelling}
+                        onClick={onCancel}
+                      >
+                        {cancelling ? "Cancelling…" : "Cancel this order"}
+                      </Button>
+                    )}
+                </Message>
+              );
+            })}
           </ConversationContent>
           <ConversationScrollButton aria-label="Scroll to latest messages" />
         </Conversation>
@@ -173,22 +265,6 @@ export function SupportChatDialog({
           <PromptInputProvider>
             <SupportComposer onAsk={ask} />
           </PromptInputProvider>
-          <Button
-            asChild={Boolean(whatsappUrl)}
-            disabled={!whatsappUrl}
-            variant="outline"
-            className="mt-2 h-11 w-full border-success bg-success font-bold text-primary-foreground hover:bg-success/90 hover:text-primary-foreground"
-          >
-            {whatsappUrl ? (
-              <a href={whatsappUrl} target="_blank" rel="noreferrer">
-                <PhoneCall className="h-4 w-4" /> Talk to Human Support on WhatsApp
-              </a>
-            ) : (
-              <>
-                <PhoneCall className="h-4 w-4" /> Talk to Human Support on WhatsApp
-              </>
-            )}
-          </Button>
         </div>
       </DialogContent>
     </Dialog>

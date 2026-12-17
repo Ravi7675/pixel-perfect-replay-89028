@@ -121,56 +121,71 @@ export function matchSupportTopic(query: string): SupportTopic {
   return best;
 }
 
+export function needsHumanSupport(query: string) {
+  return /\b(human|agent|whatsapp|complaints?|customer care|customer support|support person|real person|representative)\b/.test(
+    normalizeSupportQuery(query),
+  );
+}
+
 export type SupportContext = { orderId?: string; canCancel?: boolean };
-export type SupportAnswer = { topic: SupportTopic; text: string };
+export type SupportAnswer = { topic: SupportTopic; text: string; escalate: boolean };
 
 const CANCELLATION_RULES =
-  "**Deliver Now:** cancel within **2 minutes** of placing your order. **Scheduled:** cancel up to **60 minutes before** your delivery slot. The order must still be Placed. After an eligible online-payment refund is processed, Razorpay UPI/card refunds typically take **3–5 business days** to reach the original payment method. COD orders have no online refund.";
+  "**Deliver Now:** cancel within **2 minutes** of placing your order. **Scheduled:** cancel up to **60 minutes before** your delivery slot. The order must still be Placed. If kitchen acceptance is still pending **more than 15 minutes** after ordering, cancellation reopens. After an eligible online-payment refund is processed, Razorpay UPI/card refunds typically take **3–5 business days** to reach the original payment method. COD orders have no online refund.";
 
 export function answerSupportQuestion(query: string, context: SupportContext = {}): SupportAnswer {
   const topic = matchSupportTopic(query);
+  const escalate = topic === "fallback" || needsHumanSupport(query);
   if (topic === "delay")
     return {
       topic,
-      text: "TiffinBlend flags an order waiting **more than 15 minutes** for kitchen confirmation. If your order is delayed by **more than 30 minutes**, please contact human support immediately using the WhatsApp button below. If your cancellation window is still open, you can also cancel here immediately.",
+      escalate,
+      text: "TiffinBlend flags an order waiting **more than 15 minutes** for kitchen confirmation, which also reopens cancellation. If your order is delayed by **more than 30 minutes**, choose **Still need help -> WhatsApp** below for immediate human support. You can also cancel here while cancellation is available.",
     };
   if (topic === "cancellation")
     return {
       topic,
+      escalate,
       text: `${CANCELLATION_RULES}${context.orderId ? (context.canCancel ? "\n\n**Your current order can be cancelled now.** Use the cancellation button below." : "\n\nYour current order's cancellation window is closed, or it has moved beyond Placed status. Contact support if you need help.") : ""}`,
     };
   if (topic === "offers")
     return {
       topic,
+      escalate,
       text: "**TIFFIN50** gives **50% off up to ₹60** on your first 2 non-cancelled orders, with a **₹129 minimum item total**. Delivery is **FREE at ₹250+**; below ₹250, the delivery fee is **₹30**. A ₹10 platform fee applies, and Deliver Now COD adds a ₹10 handling fee.",
     };
   if (topic === "sick")
     return {
       topic,
+      escalate,
       text: "**Sick-Day Care** shows gentle meals such as Khichdi, Curd Rice, Idli, Rasam and Pongal. It prefills checkout instructions for **zero spice, soft cooked food and a silent gate drop**. It is a food preference filter, not medical advice.",
     };
   if (topic === "streak")
     return {
       topic,
+      escalate,
       text: "Your **🔥 X/5 Tiffin Streak** counts one delivered order per consecutive Monday–Friday day. Reach **4 delivered weekdays** to unlock a **₹0 Friday Sweet or Buttermilk** automatically at checkout—no promo code is needed.",
     };
   if (topic === "buddy")
     return {
       topic,
+      escalate,
       text: "**PG / Tech-Park Gate Buddy** lets you share a scheduled slot through WhatsApp. After a different signed-in neighbor places an active order for the same exact address, kitchen and window, the joining neighbor gets **₹0 delivery and platform fees** on their new scheduled order. Sharing alone does not waive fees, and the original order stays unchanged.",
     };
   return {
     topic: "fallback",
-    text: "I can help with delayed orders, cancellations and refunds, TIFFIN50, delivery fees, Sick-Day Care, Tiffin Streak or Gate Buddy. Try a quick question, or use the WhatsApp button below to talk to a human.",
+    escalate,
+    text: "I couldn’t match that question confidently. I can help with delayed orders, cancellations and refunds, TIFFIN50, delivery fees, Sick-Day Care, Tiffin Streak or Gate Buddy. You can also talk to human support on WhatsApp below.",
   };
 }
 
-export function supportWhatsAppUrl(customerName: string, orderId?: string) {
+export function supportWhatsAppUrl(customerName: string, orderId?: string, query?: string) {
   if (!ADMIN_WHATSAPP) return null;
   const name = customerName.trim() || "Customer";
   const message = [
     `Hello TiffinBlend Support, my name is ${name}.`,
     orderId ? `I need help with Order ID: ${orderId}.` : "I need help with TiffinBlend.",
+    ...(query?.trim() ? [`My question: ${query.trim()}`] : []),
   ].join("\n");
   return `https://wa.me/${ADMIN_WHATSAPP.replace(/\D/g, "")}?text=${encodeURIComponent(message)}`;
 }

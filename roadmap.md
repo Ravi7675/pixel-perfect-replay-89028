@@ -1,4 +1,10 @@
 # Current TiffinBlend updates
+## Conditional support escalation and delayed cancellation
+- [x] Replace the pinned WhatsApp footer with per-answer helpfulness feedback and contextual escalation.
+- [x] Reopen cancellation for Placed orders waiting over 15 minutes in both tracking and the trusted status function.
+- [x] Correct Step 1 acceptance labels and open AI Help from the tracking Support button.
+- [x] Test feedback, escalation, delayed cancellation and both mobile/desktop tracking states: 167 tests passed; both viewports verified with synthetic orders and intercepted cancellation. Restored late-night scheduled-date rollover after independent review. No real cancellation or WhatsApp message was sent.
+
 ## Live rider tracking
 - [x] Replace fixed arrival countdowns with honest preparation and traffic-aware stage text.
 - [x] Require an atomic per-order rider claim, then share fresh authorized GPS every 10 seconds only during Out for Delivery; stop on stale fixes or GPS errors.

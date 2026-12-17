@@ -19,7 +19,23 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("answers quick and typed questions and keeps order-aware WhatsApp and cancellation actions available", async () => {
+it("starts with AI help and turns positive feedback into a gratitude reply", async () => {
+  render(<SupportChatDialog open onOpenChange={() => {}} customerName="Ravi Varma" />);
+  const dialog = screen.getByRole("dialog", { name: "TiffinBlend AI Help & Support" });
+  expect(screen.queryByRole("link", { name: "Talk to Human Support on WhatsApp" })).toBeNull();
+  expect(screen.queryByText("Did this help?")).toBeNull();
+
+  fireEvent.click(screen.getByRole("button", { name: "Offers & delivery fees" }));
+  await waitFor(() => expect(dialog).toHaveTextContent("50% off up to ₹60"));
+  expect(screen.getByText("Did this help?")).toBeVisible();
+  expect(screen.queryByRole("link", { name: "Talk to Human Support on WhatsApp" })).toBeNull();
+
+  fireEvent.click(screen.getByRole("button", { name: "Yes, thanks!" }));
+  expect(screen.getByText("Glad I could help! Enjoy your meal 🍱")).toBeVisible();
+  expect(screen.queryByText("Did this help?")).toBeNull();
+});
+
+it("reveals order-aware WhatsApp after negative feedback and keeps cancellation available", async () => {
   const cancel = vi.fn();
   render(
     <SupportChatDialog
@@ -31,15 +47,13 @@ it("answers quick and typed questions and keeps order-aware WhatsApp and cancell
     />,
   );
   const dialog = screen.getByRole("dialog", { name: "TiffinBlend AI Help & Support" });
-  const whatsapp = screen.getByRole("link", { name: "Talk to Human Support on WhatsApp" });
-  expect(new URL(whatsapp.getAttribute("href")!).searchParams.get("text")).toContain("Ravi Varma");
-  expect(new URL(whatsapp.getAttribute("href")!).searchParams.get("text")).toContain(
-    "123e4567-e89b-42d3-a456-426614174000",
-  );
-
   fireEvent.click(screen.getByRole("button", { name: "Offers & delivery fees" }));
-  await waitFor(() => expect(dialog).toHaveTextContent("50% off up to ₹60"));
-  expect(dialog).toHaveTextContent("FREE at ₹250+");
+  fireEvent.click(await screen.findByRole("button", { name: "Still need help -> WhatsApp" }));
+  const whatsapp = screen.getByRole("link", { name: "Talk to Human Support on WhatsApp" });
+  const text = new URL(whatsapp.getAttribute("href")!).searchParams.get("text");
+  expect(text).toContain("Ravi Varma");
+  expect(text).toContain("123e4567-e89b-42d3-a456-426614174000");
+  expect(text).toContain("My question: How do TIFFIN50 and delivery fees work?");
 
   fireEvent.change(screen.getByLabelText("Ask TiffinBlend support"), {
     target: { value: "Can I cancel and get a refund?" },
@@ -50,16 +64,30 @@ it("answers quick and typed questions and keeps order-aware WhatsApp and cancell
   expect(cancel).toHaveBeenCalledTimes(1);
 });
 
-it("explains the live delay safeguard and handles an unknown question without an API", async () => {
+it("immediately escalates unknown and explicit human-support questions", async () => {
+  render(<SupportChatDialog open onOpenChange={() => {}} customerName="Customer" />);
+  fireEvent.change(screen.getByLabelText("Ask TiffinBlend support"), {
+    target: { value: "Something completely different" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Send support question" }));
+  await waitFor(() => expect(screen.getByText("Did this help?")).toBeVisible());
+  expect(screen.getByRole("link", { name: "Talk to Human Support on WhatsApp" })).toBeVisible();
+
+  fireEvent.change(screen.getByLabelText("Ask TiffinBlend support"), {
+    target: { value: "I need a human agent for my refund complaint" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Send support question" }));
+  await waitFor(() =>
+    expect(screen.getAllByRole("link", { name: "Talk to Human Support on WhatsApp" })).toHaveLength(2),
+  );
+});
+
+it("explains delayed cancellation and the 30-minute escalation path", async () => {
   render(<SupportChatDialog open onOpenChange={() => {}} customerName="Customer" />);
   const dialog = screen.getByRole("dialog");
   fireEvent.click(screen.getByRole("button", { name: "Order delay" }));
   await waitFor(() => expect(dialog).toHaveTextContent("more than 15 minutes"));
   expect(dialog).toHaveTextContent("more than 30 minutes");
-  fireEvent.change(screen.getByLabelText("Ask TiffinBlend support"), {
-    target: { value: "Something completely different" },
-  });
-  fireEvent.click(screen.getByRole("button", { name: "Send support question" }));
-  await waitFor(() => expect(dialog).toHaveTextContent("I can help with delayed orders"));
-  expect(screen.getByRole("link", { name: "Talk to Human Support on WhatsApp" })).toBeVisible();
+  expect(dialog).toHaveTextContent("reopens cancellation");
+  expect(dialog).toHaveTextContent("Still need help -> WhatsApp");
 });

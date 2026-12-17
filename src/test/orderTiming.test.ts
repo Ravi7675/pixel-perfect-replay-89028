@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cancellationRemaining, etaRemaining, kitchenConfirmationDelayed, PREP_TIMES, type TimedOrder } from "@/lib/orderTiming";
+import { canCancelOrder, cancellationRemaining, etaRemaining, kitchenConfirmationDelayed, PREP_TIMES, type TimedOrder } from "@/lib/orderTiming";
 
 const order: TimedOrder = { status: "Placed", created_at: "2026-12-10T10:00:00Z", scheduled_date: null, scheduled_time: null, meal_slot: null, prep_time_mins: 20, preparing_at: null, out_for_delivery_at: null };
 describe("customer cancellation", () => {
@@ -9,6 +9,17 @@ describe("customer cancellation", () => {
   });
   it("closes cancellation when preparation starts", () => {
     expect(cancellationRemaining({ ...order, status: "Preparing" }, new Date("2026-12-10T10:00:01Z"))).toBe(0);
+    expect(canCancelOrder({ ...order, status: "Preparing" }, new Date("2026-12-10T10:16:01Z"))).toBe(false);
+  });
+  it("reopens cancellation only after more than 15 minutes without kitchen acceptance", () => {
+    expect(canCancelOrder(order, new Date("2026-12-10T10:02:01Z"))).toBe(false);
+    expect(canCancelOrder(order, new Date("2026-12-10T10:15:00Z"))).toBe(false);
+    expect(canCancelOrder(order, new Date("2026-12-10T10:15:00.001Z"))).toBe(true);
+  });
+  it("reopens a scheduled order delayed beyond its normal cancellation window", () => {
+    const scheduled = { ...order, created_at: "2026-12-10T10:00:00Z", scheduled_date: "2026-12-10", scheduled_time: "11:00:00" };
+    expect(cancellationRemaining(scheduled, new Date("2026-12-10T10:16:00Z"))).toBe(0);
+    expect(canCancelOrder(scheduled, new Date("2026-12-10T10:16:00Z"))).toBe(true);
   });
   it("closes scheduled cancellation 60 minutes before delivery", () => {
     const scheduled = { ...order, scheduled_date: "2026-12-10", scheduled_time: "19:00:00" };
