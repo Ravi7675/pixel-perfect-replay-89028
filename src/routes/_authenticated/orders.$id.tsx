@@ -11,9 +11,12 @@ import { ORDER_STEPS, type OrderItem } from "@/lib/constants";
 import { VegMark } from "@/components/VegMark";
 import { Button } from "@/components/ui/button";
 import { ScheduledBadge } from "@/components/ScheduledBadge";
-import { cancellationClosedMessage, cancellationRemaining, countdown, etaRemaining, kitchenConfirmationDelayed, useOrderClock } from "@/lib/orderTiming";
+import { cancellationClosedMessage, cancellationRemaining, countdown, kitchenConfirmationDelayed, useOrderClock } from "@/lib/orderTiming";
 import { GATE_DROP_NOTE } from "@/lib/orderPreferences";
 import { SupportChatDialog } from "@/components/SupportChat";
+import { RiderTrackingCard } from "@/components/RiderTrackingCard";
+import { deliveryStageMessage } from "@/lib/riderTracking";
+import { useOrderRealtime } from "@/lib/useOrderRealtime";
 
 export const Route = createFileRoute("/_authenticated/orders/$id")({
   head: () => ({ meta: [{ title: "Track Order — TiffinBlend" }, { name: "description", content: "Track your TiffinBlend meal, delivery date, slot and order bill." }, { property: "og:title", content: "Track Order — TiffinBlend" }, { property: "og:description", content: "Track your TiffinBlend meal, delivery date, slot and order bill." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
@@ -29,11 +32,12 @@ function Track() {
   const qc = useQueryClient();
   const { load } = useCart();
   const navigate = useNavigate();
+  useOrderRealtime(id);
   const q = useQuery({
     queryKey: ["order", id],
     refetchInterval: 5000,
     queryFn: async () => {
-      const { data, error } = await supabase.from("orders").select("*, kitchens(name, phone)").eq("id", id).maybeSingle();
+      const { data, error } = await supabase.from("orders").select("*, kitchens(name, phone, area)").eq("id", id).maybeSingle();
       if (error) throw error;
       return data;
     },
@@ -44,9 +48,9 @@ function Track() {
   const items = o.items as unknown as OrderItem[];
   const stepIdx = ORDER_STEPS.indexOf(o.status as (typeof ORDER_STEPS)[number]);
   const cancellationSeconds = cancellationRemaining(o, now);
-  const eta = etaRemaining(o, now);
+  const stageMessage = deliveryStageMessage(o.status, o.kitchens?.area ?? "your area");
   const timeline = ["Order Placed & Confirmed", "Kitchen Preparing Your Meal", "Picked Up & Out for Delivery", "Delivered at Doorstep"];
-  const durations = ["~2 mins", `~${o.prep_time_mins} mins`, "~15 mins", ""];
+  const durations = ["Confirmation", `Kitchen estimate: ${o.prep_time_mins} mins`, "Live traffic dependent", ""];
   const refresh = () => qc.invalidateQueries({ queryKey: ["order", id] });
 
   const cancel = async () => {
@@ -87,7 +91,10 @@ function Track() {
         )}
       </div>
 
-      {o.status !== "Delivered" && o.status !== "Cancelled" && <div className="border-y py-3" aria-live="polite"><p className="text-sm font-semibold">{eta > 0 ? `Estimated arrival in ${Math.ceil(eta / 60)} mins` : "Your meal is taking a little longer — waiting for the next update"}</p><p className="text-xs text-muted-foreground">{o.status === "Preparing" ? `Kitchen preparation: ${o.prep_time_mins} mins` : o.scheduled_date ? "Scheduled delivery" : "Live delivery estimate"}</p></div>}
+      {stageMessage && <div className="border-y py-3" aria-live="polite"><p className="text-sm font-semibold">{stageMessage}</p>{o.status === "Preparing" && <p className="mt-1 text-xs text-muted-foreground">Kitchen preparation estimate: {o.prep_time_mins} mins</p>}</div>}
+
+      {o.status === "Out for Delivery" && <RiderTrackingCard orderId={o.id} kitchenName={o.kitchens?.name ?? "Kitchen"} kitchenArea={o.kitchens?.area ?? "Marathahalli"} deliveryAddress={o.delivery_address} riderLat={o.rider_lat} riderLng={o.rider_lng} riderLocationAt={o.rider_location_at} />}
+
       <section className="border-b py-4">
         {o.status === "Cancelled" ? (
           <p className="font-bold text-destructive">This order was cancelled.</p>

@@ -1,4 +1,10 @@
 # Current TiffinBlend updates
+## Live rider tracking
+- [x] Replace fixed arrival countdowns with honest preparation and traffic-aware stage text.
+- [x] Require an atomic per-order rider claim, then share fresh authorized GPS every 10 seconds only during Out for Delivery; stop on stale fixes or GPS errors.
+- [x] Add a customer OpenStreetMap card with area-guided kitchen/doorstep markers, a direct route line and a Realtime rider marker.
+- [x] Test GPS cadence, cleanup and failure states, Realtime movement, map rendering and mobile/desktop layouts without changing real orders: 162 tests passed; both viewports verified with synthetic orders and GPS, plus real OpenStreetMap tiles. Physical-device GPS and a live customer/delivery Realtime session were not exercised.
+
 ## AI Help and Support
 - [x] Add local smart FAQ matching with quick questions and accurate live-policy answers.
 - [x] Add the support chat to Account and Order Tracking with order-aware cancellation and WhatsApp escalation.

@@ -238,3 +238,30 @@ html:root {
   animation: roll-search-prompt 250ms ease-out;
   @media (prefers-reduced-motion: reduce) { animation: none; }
 }
+
+.leaflet-container {
+  z-index: 0;
+  background: var(--muted);
+  font: inherit;
+}
+
+.leaflet-control-attribution {
+  font-size: 10px;
+}
+
+.map-point-marker,
+.rider-map-marker {
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--primary);
+  border-radius: 9999px;
+  background: var(--card);
+  box-shadow: 0 3px 12px oklch(0 0 0 / 20%);
+  font-size: 21px;
+}
+
+.rider-map-marker {
+  border-width: 3px;
+  background: var(--primary);
+  font-size: 23px;
+}

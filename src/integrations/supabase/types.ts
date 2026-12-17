@@ -217,6 +217,10 @@ export type Database = {
           rating: number | null
           razorpay_order_id: string | null
           razorpay_payment_id: string | null
+          rider_id: string | null
+          rider_lat: number | null
+          rider_lng: number | null
+          rider_location_at: string | null
           scheduled_date: string | null
           scheduled_time: string | null
           status: string
@@ -253,6 +257,10 @@ export type Database = {
           rating?: number | null
           razorpay_order_id?: string | null
           razorpay_payment_id?: string | null
+          rider_id?: string | null
+          rider_lat?: number | null
+          rider_lng?: number | null
+          rider_location_at?: string | null
           scheduled_date?: string | null
           scheduled_time?: string | null
           status?: string
@@ -288,6 +296,10 @@ export type Database = {
           rating?: number | null
           razorpay_order_id?: string | null
           razorpay_payment_id?: string | null
+          rider_id?: string | null
+          rider_lat?: number | null
+          rider_lng?: number | null
+          rider_location_at?: string | null
           scheduled_date?: string | null
           scheduled_time?: string | null
           status?: string
@@ -404,6 +416,7 @@ export type Database = {
         Args: { _key: string; _response: Json }
         Returns: undefined
       }
+      claim_rider_order: { Args: { _order_id: string }; Returns: undefined }
       complete_online_checkout: {
         Args: {
           _amount: number
@@ -544,6 +557,10 @@ export type Database = {
       }
       update_order_status_v2: {
         Args: { _order_id: string; _prep_time_mins?: number; _status: string }
+        Returns: undefined
+      }
+      update_rider_location: {
+        Args: { _order_id: string; _rider_lat: number; _rider_lng: number }
         Returns: undefined
       }
       verify_gate_buddy: {

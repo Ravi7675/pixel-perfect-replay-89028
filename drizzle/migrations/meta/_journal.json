@@ -78,6 +78,20 @@
       "when": 1797486338214,
       "tag": "0010_verify_homestyle_eligibility",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797500356291,
+      "tag": "0011_live_rider_order_tracking",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797500604082,
+      "tag": "0012_claim_rider_for_live_gps",
+      "breakpoints": true
     }
   ]
 }
