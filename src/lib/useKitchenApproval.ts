@@ -6,7 +6,7 @@ export function useKitchenApproval(userId: string) {
   const qc = useQueryClient();
   const previous = useRef<Record<string, string>>({});
   const query = useQuery({ queryKey: ["kitchen-applications", userId], queryFn: async () => {
-    const { data, error } = await supabase.from("kitchens").select("id,name,status").eq("owner_id", userId).order("created_at", { ascending: false });
+    const { data, error } = await supabase.from("kitchens").select("id,name,area,status").eq("owner_id", userId).order("created_at", { ascending: false });
     if (error) throw error;
     return data;
   }, refetchInterval: 15000 });

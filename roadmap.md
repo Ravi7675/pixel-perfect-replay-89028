@@ -1,4 +1,10 @@
 # Current TiffinBlend updates
+## Kitchen approval alerts
+- [x] Add admin-only live pending counts and deduplicated toast/browser registration alerts.
+- [x] Move pending kitchens to the top of Admin Overview with one-tap approval decisions and notification permission control.
+- [ ] Activate partner fast-approval WhatsApp requests; button and message are ready, but the direct destination awaits the admin's confirmed number.
+- [x] Verify alert rules, pending counts, approval controls and partner success display: 90 tests passed, plus mobile/desktop checks with synthetic sessions, network responses, Realtime events and browser notifications. No real application was registered or approved during checks.
+
 ## Exact GPS and demo login request
 - [x] Preserve the returned layout and parent suburb in the GPS pill, and specific small-town names in the outside-Bengaluru note; verify hub mapping.
 - [x] Verify location tests and mobile/desktop GPS flow using controlled map responses; 22 location/geocoding/demo-safety tests passed.

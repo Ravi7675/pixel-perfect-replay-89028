@@ -3,6 +3,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { KitchenApprovalBadge } from "@/components/KitchenApprovalBadge";
+import { KitchenFastApproval } from "@/components/KitchenFastApproval";
 import { useKitchenApproval } from "@/lib/useKitchenApproval";
 import { useQueryClient } from "@tanstack/react-query";
 import { AREAS } from "@/lib/constants";
@@ -36,7 +37,7 @@ function Register() {
   };
   if (done || applications.data?.length) return (
     <div className="p-8 text-center">
-      {applications.data?.length ? applications.data.map(k => <div key={k.id} className="mb-3"><h2 className="font-bold">{k.name}</h2><KitchenApprovalBadge status={k.status} /></div>) : <KitchenApprovalBadge status="pending" />}
+      {applications.data?.length ? applications.data.map(k => <div key={k.id} className="mb-3"><h2 className="font-bold">{k.name}</h2><KitchenApprovalBadge status={k.status} />{k.status === "pending" && <KitchenFastApproval name={k.name} area={k.area} />}</div>) : <><KitchenApprovalBadge status="pending" /><KitchenFastApproval name={f.name} area={f.area} /></>}
       <h1 className="mt-3 text-xl font-bold">Your Kitchen Application</h1>
       <p className="mt-1 text-sm text-muted-foreground">We'll review your kitchen soon. Once approved you can manage it from Kitchen Partner View.</p>
       <Link to="/partner/kitchen" className="mt-4 inline-block font-semibold text-primary">Kitchen Partner View</Link>

@@ -5,18 +5,19 @@ import { supabase } from "@/integrations/supabase/client";
 import { useRoles } from "@/lib/auth";
 import { ADMIN_EMAIL } from "@/lib/constants";
 import { Button } from "@/components/ui/button";
+import { AdminPendingBadge } from "@/components/AdminApprovalAlerts";
 
 export const Route = createFileRoute("/_authenticated/account")({
   head: () => ({ meta: [{ title: "Account — TiffinBlend" }, { name: "description", content: "Manage your TiffinBlend profile, addresses and orders." }, { property: "og:title", content: "Account — TiffinBlend" }, { property: "og:description", content: "Manage your TiffinBlend profile, addresses and orders." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
   component: Account,
 });
 
-function Row({ to, icon, label, sub }: { to: "/doorsteps" | "/orders" | "/partner/register" | "/partner/kitchen" | "/partner/delivery" | "/admin"; icon: React.ReactNode; label: string; sub?: string }) {
+function Row({ to, icon, label, sub, badge }: { to: "/doorsteps" | "/orders" | "/partner/register" | "/partner/kitchen" | "/partner/delivery" | "/admin"; icon: React.ReactNode; label: string; sub?: string; badge?: React.ReactNode }) {
   return (
     <Link to={to} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3.5">
       <span className="text-primary">{icon}</span>
       <span className="min-w-0"><span className="block text-sm font-semibold">{label}</span>{sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}</span>
-      <ChevronRight className="h-4 w-4 text-muted-foreground" />
+      <span className="flex items-center gap-2">{badge}<ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" /></span>
     </Link>
   );
 }
@@ -55,7 +56,7 @@ function Account() {
         <Row to="/partner/register" icon={<Store className="h-5 w-5" />} label="Register Your Kitchen" sub="0% commission for new partners" />
         <Row to="/partner/kitchen" icon={<ChefHat className="h-5 w-5" />} label="Kitchen Partner View" sub="Orders, menu, earnings" />
         <Row to="/partner/delivery" icon={<Bike className="h-5 w-5" />} label="Delivery Partner View" />
-        {isAdmin && <Row to="/admin" icon={<Shield className="h-5 w-5" />} label="Admin Overview" />}
+        {isAdmin && <Row to="/admin" icon={<Shield className="h-5 w-5" />} label="Admin Overview" badge={<AdminPendingBadge />} />}
       </div>
       <Button variant="outline" className="w-full text-destructive" onClick={signOut}><LogOut className="h-4 w-4" /> Log Out</Button>
     </div>
