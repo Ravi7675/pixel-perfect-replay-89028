@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canCancelOrder, cancellationRemaining, etaRemaining, kitchenConfirmationDelayed, PREP_TIMES, type TimedOrder } from "@/lib/orderTiming";
+import { canCancelOrder, cancellationRemaining, etaRemaining, kitchenConfirmationDelayed, kitchenHasAcceptedOrder, PREP_TIMES, type TimedOrder } from "@/lib/orderTiming";
 
 const order: TimedOrder = { status: "Placed", created_at: "2026-12-10T10:00:00Z", scheduled_date: null, scheduled_time: null, meal_slot: null, prep_time_mins: 20, preparing_at: null, out_for_delivery_at: null };
 describe("customer cancellation", () => {
@@ -28,6 +28,13 @@ describe("customer cancellation", () => {
   });
 });
 describe("kitchen acceptance safeguard", () => {
+  it("confirms Step 1 only after kitchen acceptance", () => {
+    expect(kitchenHasAcceptedOrder({ status: "Placed" })).toBe(false);
+    expect(kitchenHasAcceptedOrder({ status: "Preparing" })).toBe(true);
+    expect(kitchenHasAcceptedOrder({ status: "Out for Delivery" })).toBe(true);
+    expect(kitchenHasAcceptedOrder({ status: "Delivered" })).toBe(true);
+    expect(kitchenHasAcceptedOrder({ status: "Cancelled" })).toBe(false);
+  });
   it("flags a Placed order only after more than 15 minutes", () => {
     expect(kitchenConfirmationDelayed(order, new Date("2026-12-10T10:15:00Z"))).toBe(false);
     expect(kitchenConfirmationDelayed(order, new Date("2026-12-10T10:15:00.001Z"))).toBe(true);

@@ -30,6 +30,9 @@ export function cancellationRemaining(order: TimedOrder, now: Date) {
 export function canCancelOrder(order: TimedOrder, now: Date) {
   return cancellationRemaining(order, now) > 0 || kitchenConfirmationDelayed(order, now);
 }
+export function kitchenHasAcceptedOrder(order: Pick<TimedOrder, "status">) {
+  return ["Preparing", "Out for Delivery", "Delivered"].includes(order.status);
+}
 export function countdown(seconds: number) {
   return `${Math.floor(seconds / 60).toString().padStart(2, "0")}:${(seconds % 60).toString().padStart(2, "0")}`;
 }

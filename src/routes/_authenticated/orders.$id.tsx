@@ -11,7 +11,7 @@ import { ORDER_STEPS, type OrderItem } from "@/lib/constants";
 import { VegMark } from "@/components/VegMark";
 import { Button } from "@/components/ui/button";
 import { ScheduledBadge } from "@/components/ScheduledBadge";
-import { canCancelOrder, cancellationClosedMessage, cancellationRemaining, countdown, kitchenConfirmationDelayed, useOrderClock } from "@/lib/orderTiming";
+import { canCancelOrder, cancellationClosedMessage, cancellationRemaining, countdown, kitchenConfirmationDelayed, kitchenHasAcceptedOrder, useOrderClock } from "@/lib/orderTiming";
 import { GATE_DROP_NOTE } from "@/lib/orderPreferences";
 import { SupportChatDialog } from "@/components/SupportChat";
 import { RiderTrackingCard } from "@/components/RiderTrackingCard";
@@ -103,7 +103,7 @@ function Track() {
         ) : (
           <ol className="space-y-0">
             {ORDER_STEPS.map((s, i) => {
-              const done = i <= stepIdx;
+              const done = i <= stepIdx && (i !== 0 || kitchenHasAcceptedOrder(o));
               return (
                 <li key={s} className="flex gap-3">
                   <div className="flex flex-col items-center">
