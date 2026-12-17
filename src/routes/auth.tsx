@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { normalizeIndianMobile, smsUnavailable, verifyDemoOtp } from "@/lib/phoneAuth";
 import { phoneOtpMode } from "@/lib/phoneOtp.functions";
+import { WeekdaySmiley } from "@/components/WeekdaySmiley";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -123,7 +124,7 @@ function AuthPage() {
 
   if (demoVerified) return (
     <div className="space-y-4 px-5 pt-10">
-      <p className="text-3xl font-extrabold text-primary">TiffinBlend</p>
+      <p className="text-3xl font-extrabold text-primary">TiffinBlend<WeekdaySmiley /></p>
       <h1 className="text-xl font-bold">Demo OTP verified</h1>
       <p className="text-sm text-muted-foreground">No SMS was sent and no real account was signed in. Use Email or Google to place a real order.</p>
       <Button className="w-full" onClick={() => { setDemoVerified(false); setChallenge(null); setOtp(""); setMethod("email"); }}>Continue with Email</Button>
@@ -133,7 +134,7 @@ function AuthPage() {
 
   return (
     <div className="px-5 pt-10">
-      <p className="text-3xl font-extrabold text-primary">TiffinBlend</p>
+      <p className="text-3xl font-extrabold text-primary">TiffinBlend<WeekdaySmiley /></p>
       <h1 className="mt-2 text-xl font-bold">{mode === "signin" ? "Welcome back" : "Create your account"}</h1>
       <form onSubmit={submit} className="mt-6 space-y-4">
         <div role="tablist" aria-label="Sign in with" className="grid grid-cols-2 rounded-xl bg-muted p-1 text-sm font-semibold">

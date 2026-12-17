@@ -6,6 +6,7 @@ import { ArrowLeft, Clock, Phone, Star } from "lucide-react";
 import { toast } from "sonner";
 import { kitchenQuery } from "@/lib/queries";
 import { useCart } from "@/lib/cart";
+import { useVegMode } from "@/lib/vegMode";
 import { inr } from "@/lib/pricing";
 import { VegMark } from "@/components/VegMark";
 import { Button } from "@/components/ui/button";
@@ -46,9 +47,10 @@ function KitchenPage() {
   const { id } = Route.useParams();
   const { data: k } = useSuspenseQuery(kitchenQuery(id));
   const { cart, add, setQty, replaceWith, count, itemTotal } = useCart();
+  const { vegMode } = useVegMode();
   const [pending, setPending] = useState<null | { dish_id: string; name: string; price: number; is_veg: boolean }>(null);
   if (!k) return null;
-  const dishes = [...k.dishes].sort((a, b) => Number(b.in_stock) - Number(a.in_stock));
+  const dishes = k.dishes.filter((d) => !vegMode || d.is_veg).sort((a, b) => Number(b.in_stock) - Number(a.in_stock));
 
   const onAdd = (d: (typeof dishes)[number]) => {
     const line = { dish_id: d.id, name: d.name, price: d.price, is_veg: d.is_veg };
@@ -84,6 +86,8 @@ function KitchenPage() {
         {!k.is_open && <p className="mt-2 text-xs font-medium text-muted-foreground">This kitchen is closed right now. You can browse the menu.</p>}
       </div>
 
+      {vegMode && <p className="mx-4 mt-3 rounded-xl border border-success/30 bg-success/10 px-3 py-2 text-xs font-semibold text-success">Veg Mode is on — vegetarian dishes only.</p>}
+      {vegMode && dishes.length === 0 && <p className="p-6 text-center text-sm text-muted-foreground">No vegetarian dishes in this kitchen.</p>}
       <ul className="divide-y px-4">
         {dishes.map((d) => {
           const inCart = cart?.kitchen_id === k.id ? cart.lines.find((l) => l.dish_id === d.id) : undefined;

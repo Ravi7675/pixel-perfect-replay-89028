@@ -225,3 +225,13 @@ html:root {
     background-image: linear-gradient(110deg in srgb, var(--daily-end), var(--daily-start));
   }
 }
+
+@keyframes roll-search-prompt {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@utility rolling-prompt {
+  animation: roll-search-prompt 250ms ease-out;
+  @media (prefers-reduced-motion: reduce) { animation: none; }
+}

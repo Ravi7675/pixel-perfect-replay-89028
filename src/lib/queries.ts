@@ -7,7 +7,7 @@ export const kitchensQuery = () =>
     queryFn: async () => {
       const { data, error } = await supabase
         .from("kitchens")
-        .select("*, dishes(id, name, price, is_veg, in_stock, image_url)")
+        .select("*, dishes(id, name, description, price, is_veg, in_stock, image_url)")
         .eq("status", "approved")
         .order("rating", { ascending: false });
       if (error) throw error;

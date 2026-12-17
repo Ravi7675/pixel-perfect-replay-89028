@@ -17,3 +17,9 @@
 - [ ] Add custom layout/town search and verify mobile/desktop picker behavior.
 - [ ] Connect Nominatim reverse/search lookups after approval of its shared one-lookup-per-second guard.
 - [x] Confirmed Email or Google for real orders; the public beta OTP remains isolated.
+
+## Current food discovery request
+- [x] Add local-weekday sign-in smiley without changing authentication.
+- [x] Add rolling prompts and persisted global Veg Mode across home and menus.
+- [x] Add full-screen search, voice transcription, recent searches and nine photo categories.
+- [x] Test craving/price matching, vegetarian filters and mobile/desktop search interactions; browser voice callbacks exercised with a test substitute, not a real microphone.

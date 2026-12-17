@@ -1,12 +1,17 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { lookupLocation } from "@/lib/geocoding.functions";
 import { useCustomerPlace } from "@/lib/customerPlace";
 import { z } from "zod";
-import { Search, Star, Clock } from "lucide-react";
+import { Star, Clock } from "lucide-react";
+import { RollingSearch } from "@/components/RollingSearch";
+import { FoodSearchOverlay } from "@/components/FoodSearchOverlay";
+import { Switch } from "@/components/ui/switch";
+import { useVegMode } from "@/lib/vegMode";
+import { matchesKitchen } from "@/lib/foodSearch";
 import { HeaderGreeting } from "@/components/HeaderGreeting";
 import { LocationPicker } from "@/components/LocationPicker";
 import { AREA_STORAGE_KEY, DEFAULT_AREA, savedArea, placeFromGeocode } from "@/lib/customerLocation";
@@ -48,6 +53,8 @@ function Home() {
   const { area = DEFAULT_AREA, q = "", f = "" } = Route.useSearch();
   const navigate = Route.useNavigate();
   const { data: kitchens } = useSuspenseQuery(kitchensQuery());
+  const [searchOpen, setSearchOpen] = useState(false);
+  const { vegMode, setVegMode } = useVegMode();
   const { place, setPlace } = useCustomerPlace();
   const lookup = useServerFn(lookupLocation);
   const { mutateAsync: findLocation } = useMutation({ mutationFn: lookup });
@@ -109,19 +116,13 @@ function Home() {
     const next = filters.includes(id) ? filters.filter((x) => x !== id) : [...filters.filter((x) => !(id === "veg" && x === "nonveg") && !(id === "nonveg" && x === "veg")), id];
     navigate({ to: ".", search: (p) => ({ ...p, f: next.length ? next.join(",") : undefined }), replace: true });
   };
-  const term = q.trim().toLowerCase();
-
   const list = kitchens
     .filter((k) => k.area === area)
     .filter((k) => !filters.includes("veg") || k.is_pure_veg)
     .filter((k) => !filters.includes("nonveg") || !k.is_pure_veg)
     .filter((k) => !filters.includes("top") || Number(k.rating) >= 4)
     .filter((k) => !filters.includes("u150") || k.dishes.some((d) => d.price < 150))
-    .map((k) => {
-      const matchDishes = term ? k.dishes.filter((d) => d.name.toLowerCase().includes(term)) : [];
-      const matchKitchen = !term || k.name.toLowerCase().includes(term) || k.cuisine.toLowerCase().includes(term);
-      return { k, matchDishes, show: matchKitchen || matchDishes.length > 0 };
-    })
+    .map((k) => ({ k, ...matchesKitchen(k, q, vegMode) }))
     .filter((x) => x.show);
 
   return (
@@ -145,17 +146,15 @@ function Home() {
         <div className="mt-2">
           <HeaderGreeting />
         </div>
-        <div className="mt-3 flex items-center gap-2 rounded-xl bg-card px-3 py-2.5 text-foreground">
-          <Search className="h-4 w-4 text-muted-foreground" />
-          <input
-            value={q}
-            onChange={(e) => navigate({ to: ".", search: (p) => ({ ...p, q: e.target.value || undefined }), replace: true })}
-            placeholder="Search kitchens or dishes"
-            aria-label="Search kitchens or dishes"
-            className="w-full bg-transparent text-sm outline-hidden"
-          />
+        <div className="mt-3 flex items-center gap-2">
+          <RollingSearch query={q} onOpen={() => setSearchOpen(true)} />
+          <label className="flex shrink-0 flex-col items-center gap-1 text-[9px] font-extrabold tracking-wide">
+            VEG MODE
+            <Switch aria-label="Veg Mode" checked={vegMode} onCheckedChange={setVegMode} className="data-[state=checked]:bg-success data-[state=unchecked]:bg-card/50" />
+          </label>
         </div>
       </header>
+      <FoodSearchOverlay open={searchOpen} onOpenChange={setSearchOpen} query={q} onQueryChange={(value) => navigate({ to: ".", search: (p) => ({ ...p, q: value || undefined }), replace: true })} kitchens={kitchens} area={area} vegMode={vegMode} />
 
       {place?.outside && <p role="status" className="mx-4 mt-3 rounded-xl border bg-muted px-3 py-2 text-xs text-muted-foreground">Not yet live in {place.town} — browsing Marathahalli kitchens</p>}
       <div className="flex gap-2 overflow-x-auto px-4 py-3">
