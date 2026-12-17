@@ -2,7 +2,7 @@
 ## Kitchen approval alerts
 - [x] Add admin-only live pending counts and deduplicated toast/browser registration alerts.
 - [x] Move pending kitchens to the top of Admin Overview with one-tap approval decisions and notification permission control.
-- [ ] Activate partner fast-approval WhatsApp requests; button and message are ready, but the direct destination awaits the admin's confirmed number.
+- [x] Activate partner fast-approval WhatsApp requests using the confirmed admin number +91 7204767554.
 - [x] Verify alert rules, pending counts, approval controls and partner success display: 90 tests passed, plus mobile/desktop checks with synthetic sessions, network responses, Realtime events and browser notifications. No real application was registered or approved during checks.
 
 ## Exact GPS and demo login request

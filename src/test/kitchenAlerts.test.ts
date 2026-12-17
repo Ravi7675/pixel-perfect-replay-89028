@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { canReceiveKitchenAlerts, pendingKitchenAlert, fastApprovalUrl } from "@/lib/kitchenAlerts";
+import { ADMIN_WHATSAPP } from "@/lib/constants";
 
 describe("kitchen approval alerts", () => {
   it("requires both the authorized email and verified admin role", () => {
@@ -25,5 +26,11 @@ describe("kitchen approval alerts", () => {
   it("never makes up a destination when the admin number is missing", () => {
     expect(fastApprovalUrl(null, "Kitchen", "Whitefield")).toBeNull();
     expect(fastApprovalUrl("123", "Kitchen", "Whitefield")).toBeNull();
+  });
+  it("sends fast-approval requests to the confirmed admin WhatsApp number", () => {
+    const url = new URL(fastApprovalUrl(ADMIN_WHATSAPP, "Amma & Sons", "Whitefield")!);
+    expect(url.origin).toBe("https://wa.me");
+    expect(url.pathname).toBe("/917204767554");
+    expect(url.searchParams.get("text")).toContain("Amma & Sons in Whitefield");
   });
 });
