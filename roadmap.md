@@ -1,4 +1,9 @@
 # Current TiffinBlend updates
+## Admin customer directory
+- [x] Add authorized-admin-only paged customer reads and exact summary counts.
+- [ ] Add Customers alongside Kitchens and Orders, with contact details, addresses and language.
+- [ ] Verify full CSV export, access restrictions and mobile/desktop display.
+
 ## Conditional support escalation and delayed cancellation
 - [x] Replace the pinned WhatsApp footer with per-answer helpfulness feedback and contextual escalation.
 - [x] Reopen cancellation for Placed orders waiting over 15 minutes in both tracking and the trusted status function.

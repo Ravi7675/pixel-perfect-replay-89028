@@ -411,6 +411,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string
       }
+      admin_customer_page: {
+        Args: { _after?: string; _limit?: number }
+        Returns: Json
+      }
       buddy_address_key: { Args: { _address: string }; Returns: string }
       cache_geocoding_result: {
         Args: { _key: string; _response: Json }

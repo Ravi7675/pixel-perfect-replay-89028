@@ -11,13 +11,21 @@ import { kitchenConfirmationDelayed, useOrderClock } from "@/lib/orderTiming";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { AdminCustomers } from "@/components/AdminCustomers";
+import { z } from "zod";
 
 export const Route = createFileRoute("/_authenticated/admin")({
-  head: () => ({ meta: [{ title: "Admin — TiffinBlend" }, { name: "description", content: "Review TiffinBlend kitchen approvals, orders and earnings." }, { property: "og:title", content: "Admin — TiffinBlend" }, { property: "og:description", content: "Review TiffinBlend kitchen approvals, orders and earnings." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
+  validateSearch: z.object({ tab: z.string().optional(), after: z.string().optional() }),
+  head: () => ({ meta: [{ title: "Admin — TiffinBlend" }, { name: "description", content: "Review TiffinBlend kitchen approvals, orders, customers and earnings." }, { property: "og:title", content: "Admin — TiffinBlend" }, { property: "og:description", content: "Review TiffinBlend kitchen approvals, orders, customers and earnings." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
   component: Admin,
 });
 
 function Admin() {
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const tab = search.tab === "customers" || search.tab === "orders" ? search.tab : "kitchens";
+  const after = search.after && z.string().uuid().safeParse(search.after).success ? search.after : null;
   const { user } = Route.useRouteContext();
   const now = useOrderClock();
   const roles = useRoles(user.id);
@@ -82,6 +90,12 @@ function Admin() {
   return (
     <div className="space-y-4 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2"><h1 className="text-xl font-extrabold">Admin Overview</h1><AdminPendingBadge /></div>
+      <Tabs value={tab} onValueChange={value => void navigate({ search: { tab: value } })}>
+      <TabsList className="grid w-full grid-cols-3" aria-label="Admin sections">
+        <TabsTrigger value="kitchens">Kitchens</TabsTrigger><TabsTrigger value="orders">Orders</TabsTrigger><TabsTrigger value="customers">Customers</TabsTrigger>
+      </TabsList>
+      <TabsContent value="customers"><AdminCustomers after={after} onPage={cursor => void navigate({ search: { tab: "customers", ...(cursor ? { after: cursor } : {}) } })} /></TabsContent>
+      <TabsContent value="kitchens" className="space-y-4">
       <Button type="button" variant="outline" size="sm" onClick={enableNotifications} disabled={notificationPermission === "granted" || notificationPermission === "unsupported"}>
         {notificationPermission === "granted" ? "Kitchen system alerts enabled" : notificationPermission === "unsupported" ? "System alerts unavailable in this browser" : "Enable kitchen system alerts"}
       </Button>
@@ -101,6 +115,23 @@ function Admin() {
           </div>
         ))}
       </section>
+      <section className="space-y-2">
+        <h2 className="font-bold">Active Kitchens ({activeK.length})</h2>
+        {activeK.map((k) => (
+          <div key={k.id} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 rounded-xl border bg-card p-3 text-sm">
+            <span className="truncate font-semibold">{k.name} <span className="font-normal text-muted-foreground">· {k.area}</span></span>
+            <Switch checked={k.is_open} onCheckedChange={(v) => update(k.id, { is_open: v })} aria-label={`${k.name} open`} />
+            <Button size="sm" variant="ghost" className="text-destructive" onClick={() => update(k.id, { status: "rejected" })}>Suspend</Button>
+          </div>
+        ))}
+      </section>
+      <form onSubmit={addDelivery} className="space-y-2 rounded-2xl border bg-card p-4">
+        <h2 className="font-bold">Add Delivery Partner</h2>
+        <Input type="email" required placeholder="Their account email" aria-label="Delivery partner email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <Button type="submit" className="w-full">Add</Button>
+      </form>
+      </TabsContent>
+      <TabsContent value="orders" className="space-y-4">
       <div className="grid grid-cols-3 gap-2">
         {[["Total Orders", String(orders.data?.length ?? 0)], ["Gross Revenue", inr(gross)], ["Platform Earnings", inr(platform)]].map(([l, v]) => (
           <div key={l} className="rounded-2xl border bg-card p-3"><p className="text-[11px] text-muted-foreground">{l}</p><p className="text-lg font-extrabold">{v}</p></div>
@@ -117,21 +148,11 @@ function Admin() {
           </div>
         ))}
       </section>
-      <section className="space-y-2">
-        <h2 className="font-bold">Active Kitchens ({activeK.length})</h2>
-        {activeK.map((k) => (
-          <div key={k.id} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 rounded-xl border bg-card p-3 text-sm">
-            <span className="truncate font-semibold">{k.name} <span className="font-normal text-muted-foreground">· {k.area}</span></span>
-            <Switch checked={k.is_open} onCheckedChange={(v) => update(k.id, { is_open: v })} aria-label={`${k.name} open`} />
-            <Button size="sm" variant="ghost" className="text-destructive" onClick={() => update(k.id, { status: "rejected" })}>Suspend</Button>
-          </div>
-        ))}
+      <section className="space-y-2" aria-label="All orders"><h2 className="font-bold">Orders</h2>
+        {orders.data?.map(order => <div key={order.id} className="rounded-xl border bg-card p-3 text-sm"><p className="font-semibold">#{order.id.slice(0, 8).toUpperCase()} · {order.status}</p><p className="text-xs text-muted-foreground">{kitchens.data?.find(kitchen => kitchen.id === order.kitchen_id)?.name ?? "Kitchen"} · {inr(order.grand_total)}</p></div>)}
       </section>
-      <form onSubmit={addDelivery} className="space-y-2 rounded-2xl border bg-card p-4">
-        <h2 className="font-bold">Add Delivery Partner</h2>
-        <Input type="email" required placeholder="Their account email" aria-label="Delivery partner email" value={email} onChange={(e) => setEmail(e.target.value)} />
-        <Button type="submit" className="w-full">Add</Button>
-      </form>
+      </TabsContent>
+      </Tabs>
     </div>
   );
 }
