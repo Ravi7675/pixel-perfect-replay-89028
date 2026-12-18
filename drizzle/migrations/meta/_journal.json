@@ -134,6 +134,13 @@
       "when": 1797574848265,
       "tag": "0018_count_verified_online_receipts",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797575433667,
+      "tag": "0019_admin_weekly_ai_summary",
+      "breakpoints": true
     }
   ]
 }

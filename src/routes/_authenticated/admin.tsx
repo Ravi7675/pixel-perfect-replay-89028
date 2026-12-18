@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { AdminBusinessDashboard } from "@/components/AdminBusinessDashboard";
+import { AdminWeeklySummary } from "@/components/AdminWeeklySummary";
 import { z } from "zod";
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -135,6 +136,7 @@ function Admin() {
         <h1 className="text-xl font-extrabold">Admin Overview</h1>
         <AdminPendingBadge />
       </div>
+      <AdminWeeklySummary />
       <Tabs value={tab} onValueChange={(value) => void navigate({ search: { tab: value } })}>
         <TabsList className="grid h-auto w-full grid-cols-2 gap-1" aria-label="Admin sections">
           <TabsTrigger value="kitchens">Kitchens</TabsTrigger>

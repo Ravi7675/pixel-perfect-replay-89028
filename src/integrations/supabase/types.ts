@@ -53,6 +53,43 @@ export type Database = {
           },
         ]
       }
+      admin_weekly_summaries: {
+        Row: {
+          attempt_id: string
+          error_message: string | null
+          gateway_log_id: string | null
+          generated_at: string | null
+          metrics: NonNullable<Json>
+          model: string
+          status: string
+          summary: string
+          week_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempt_id?: string
+          error_message?: string | null
+          gateway_log_id?: string | null
+          generated_at?: string | null
+          metrics?: NonNullable<Json>
+          model?: string
+          status: string
+          summary?: string
+          week_start: string
+        }
+        Update: {
+          attempt_id?: string
+          error_message?: string | null
+          gateway_log_id?: string | null
+          generated_at?: string | null
+          metrics?: NonNullable<Json>
+          model?: string
+          status?: string
+          summary?: string
+          week_start?: string
+        }
+        Relationships: []
+      }
       dishes: {
         Row: {
           created_at: string
@@ -462,6 +499,7 @@ export type Database = {
         Args: { _after?: string; _limit?: number }
         Returns: Json
       }
+      admin_weekly_metrics: { Args: { _week: string }; Returns: Json }
       buddy_address_key: { Args: { _address: string }; Returns: string }
       business_order_collected: {
         Args: {
@@ -477,6 +515,7 @@ export type Database = {
         Args: { _key: string; _response: Json }
         Returns: undefined
       }
+      claim_admin_weekly_summary: { Args: { _week: string }; Returns: string }
       claim_rider_order: { Args: { _order_id: string }; Returns: undefined }
       complete_online_checkout: {
         Args: {

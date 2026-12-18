@@ -8,3 +8,8 @@
 - [x] Verify expense persistence and balance changes, then remove the temporary test expense.
 - [x] Block non-admin/anonymous business reads and non-admin expense insertion; expense reads expose no unauthorized rows.
 - [x] Pass 182 regression tests, eight authenticated payment-evidence checks and the latest build check; fix the independent review's captured-payment finding.
+
+## Weekly AI summary
+- [x] Add admin-only weekly aggregates and saved generation with concurrency protection.
+- [x] Add a manual weekly AI summary in Admin Overview using AI Gateway.
+- [x] Verify real generation and saved reload on mobile/desktop, weekly accounting, non-admin/anonymous access restrictions, 191 regression tests and a clean independent review.
