@@ -239,6 +239,11 @@ html:root {
   @media (prefers-reduced-motion: reduce) { animation: none; }
 }
 
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+
 .leaflet-container {
   z-index: 0;
   background: var(--muted);

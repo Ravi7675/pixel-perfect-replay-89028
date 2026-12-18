@@ -13,7 +13,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { CartProvider } from "@/lib/cart";
 import { CustomerPlaceProvider } from "@/lib/customerPlace";
 import { VegModeProvider } from "@/lib/vegMode";
-import { BottomNav } from "@/components/BottomNav";
+import { BottomNav, DesktopNav } from "@/components/BottomNav";
 import { AdminApprovalAlerts } from "@/components/AdminApprovalAlerts";
 import { useDailyTheme } from "@/lib/dailyTheme";
 import { PreferredLanguageProvider } from "@/lib/preferredLanguage";
@@ -146,7 +146,8 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <PreferredLanguageProvider><AdminApprovalAlerts><VegModeProvider><CustomerPlaceProvider><CartProvider>
-        <div className="mx-auto min-h-screen max-w-md bg-background pb-[calc(5rem_+_env(safe-area-inset-bottom))]">
+        <div className="mx-auto min-h-screen max-w-md bg-background pb-[calc(5rem_+_env(safe-area-inset-bottom))] md:max-w-6xl md:pb-8">
+          <DesktopNav />
           <Outlet />
         </div>
         <BottomNav />

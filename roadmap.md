@@ -13,3 +13,8 @@
 - [x] Add admin-only weekly aggregates and saved generation with concurrency protection.
 - [x] Add a manual weekly AI summary in Admin Overview using AI Gateway.
 - [x] Verify real generation and saved reload on mobile/desktop, weekly accounting, non-admin/anonymous access restrictions, 191 regression tests and a clean independent review.
+
+## Wide desktop layout
+- [x] Widen the shared desktop container and add top navigation while retaining mobile bottom navigation.
+- [x] Arrange kitchen cards in two/three desktop columns, hide filter scrollbars, and clean up the search control.
+- [x] Verify 1280px desktop, 900px tablet, 390px mobile and 640px layouts, navigation, search, suggestion controls and filters in the browser; no page overflow.

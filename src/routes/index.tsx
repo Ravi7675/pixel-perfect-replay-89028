@@ -136,7 +136,7 @@ function Home() {
 
   return (
     <div>
-      <header className="daily-primary sticky top-0 z-30 px-4 pb-4 pt-3 text-primary-foreground shadow-md">
+      <header className="daily-primary sticky top-0 z-30 px-4 pb-4 pt-3 text-primary-foreground shadow-md md:top-20 md:px-6 md:pb-5 md:pt-5 lg:px-8">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="text-lg font-extrabold tracking-tight">TiffinBlend</p>
@@ -155,9 +155,9 @@ function Home() {
         <div className="mt-2">
           <HeaderGreeting />
         </div>
-        <div className="mt-3 flex items-center gap-2">
+        <div className="mt-3 flex items-start gap-3 md:max-w-3xl md:gap-5">
           <RollingSearch query={q} onOpen={() => setSearchOpen(true)} />
-          <label className="flex shrink-0 flex-col items-center gap-1 text-[9px] font-extrabold tracking-wide">
+          <label className="flex shrink-0 flex-col items-center gap-1 pt-1 text-[9px] font-extrabold tracking-wide md:pt-2">
             VEG MODE
             <Switch aria-label="Veg Mode" checked={vegMode} onCheckedChange={setVegMode} className="data-[state=checked]:bg-success data-[state=unchecked]:bg-card/50" />
           </label>
@@ -167,7 +167,7 @@ function Home() {
 
       {buddyInvite && <div className="mx-4 mt-3 rounded-xl border bg-accent p-3 text-xs"><p className="font-semibold">Gate Buddy invitation received</p><p className="mt-1">Order to the same PG / Tech-Park address and window to qualify. Your address and eligibility are verified at checkout.</p><Link to="/kitchen/$id" params={{ id: buddyInvite.kitchenId }} className="mt-2 inline-block font-bold text-accent-foreground">Browse invited kitchen →</Link></div>}
       {place?.outside && <p role="status" className="mx-4 mt-3 rounded-xl border bg-muted px-3 py-2 text-xs text-muted-foreground">Not yet live in {place.town} — browsing Marathahalli kitchens</p>}
-      <div className="flex gap-2 overflow-x-auto px-4 py-3">
+      <div aria-label="Kitchen filters" className="scrollbar-none flex gap-2 overflow-x-auto px-4 py-3 md:px-6 md:py-5 lg:px-8">
         <div className={`flex shrink-0 items-center rounded-full border border-care/30 text-xs font-semibold text-care ${sickDay ? "bg-care/15" : "bg-care/5"}`}>
           <button type="button" aria-pressed={sickDay} onClick={() => toggle("sick")} className="rounded-l-full py-1.5 pl-3 pr-1">🥣 Sick-Day Care</button>
           <Dialog>
@@ -191,19 +191,20 @@ function Home() {
       </div>
 
       {sickDay && <div role="status" className="mx-4 mb-3 rounded-xl bg-care/10 px-3 py-2 text-xs leading-relaxed text-care"><p>Shows gentle meals (Khichdi, Curd Rice, Idli, Rasam) and auto-instructs the kitchen: Zero spice, soft-cooked, silent gate drop.</p><p className="mt-1">Not medical advice. Confirm ingredients and preparation with your kitchen.</p></div>}
-      <section className="space-y-3 px-4">
-        <h1 className="text-base font-bold">{list.length} kitchens in {area}</h1>
+      <section className="space-y-4 px-4 md:px-6 lg:px-8">
+        <h1 className="text-base font-bold md:text-2xl">{list.length} kitchens in {area}</h1>
         {list.length === 0 && (
           <div className="rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">
             No kitchens match here yet. Try another area or clear filters.
           </div>
         )}
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
         {list.map(({ k, matchDishes }) => (
           <Link
             key={k.id}
             to="/kitchen/$id"
             params={{ id: k.id }}
-            className="block overflow-hidden rounded-2xl border bg-card shadow-sm transition active:scale-[0.99]"
+            className="block min-w-0 overflow-hidden rounded-2xl border bg-card shadow-sm transition hover:shadow-md active:scale-[0.99]"
           >
             <div className="relative h-40 bg-accent">
               <FoodImage src={k.image_url} alt={`Food from ${k.name}`} className="h-full w-full" />
@@ -234,6 +235,7 @@ function Home() {
             </div>
           </Link>
         ))}
+        </div>
       </section>
     </div>
   );
