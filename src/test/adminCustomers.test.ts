@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { canReceiveKitchenAlerts } from "@/lib/kitchenAlerts";
 import {
   collectCustomers,
   csvCell,
@@ -20,6 +21,12 @@ const customer: Customer = {
   ],
 };
 describe("Customer directory export", () => {
+  it("requires both the authorized admin email and an admin role", () => {
+    expect(canReceiveKitchenAlerts("ravivarma96890@gmail.com", true)).toBe(true);
+    expect(canReceiveKitchenAlerts("ravivarma96890@gmail.com", false)).toBe(false);
+    expect(canReceiveKitchenAlerts("other@example.test", true)).toBe(false);
+    expect(canReceiveKitchenAlerts(undefined, true)).toBe(false);
+  });
   it("exports contacts, all addresses, order counts, language and join date", () => {
     const csv = customersCsv([
       {
