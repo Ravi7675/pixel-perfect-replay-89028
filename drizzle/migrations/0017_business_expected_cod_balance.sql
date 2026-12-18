@@ -1,0 +1,10 @@
+CREATE OR REPLACE FUNCTION public.admin_business_summary() RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=public AS $$
+DECLARE result jsonb;
+BEGIN
+ IF NOT public.is_business_admin() THEN RAISE EXCEPTION 'Only the authorized TiffinBlend admin can view the business ledger' USING ERRCODE='42501'; END IF;
+ WITH live AS (SELECT *, payment_status='paid' AND (payment_method='razorpay' OR (payment_method='cod' AND status='Delivered')) AS collected FROM public.orders WHERE status<>'Cancelled'), totals AS (
+ SELECT COALESCE(sum(item_total),0) AS gross_order_value, COALESCE(sum(grand_total) FILTER(WHERE collected AND payment_method='razorpay'),0) AS online_collected, COALESCE(sum(grand_total) FILTER(WHERE collected AND payment_method='cod'),0) AS cod_collected,COALESCE(sum(platform_fee) FILTER(WHERE collected),0) AS platform_fees,COALESCE(sum(delivery_fee) FILTER(WHERE collected),0) AS delivery_fees,COALESCE(sum(cod_handling_fee) FILTER(WHERE collected),0) AS cod_handling_fees,COALESCE(sum(discount) FILTER(WHERE upper(coupon_code)='TIFFIN50'),0) AS welcome_discounts, COALESCE(sum(grand_total) FILTER(WHERE NOT collected),0) AS pending_collection,COALESCE(sum(grand_total) FILTER(WHERE NOT collected AND payment_method='cod'),0) AS pending_cod, count(*) FILTER(WHERE status='Delivered') AS delivered_orders FROM live
+ ), expenses AS (SELECT COALESCE(sum(amount),0) AS total_expenses, count(*) AS expense_count FROM public.admin_expenses)
+ SELECT to_jsonb(totals)||to_jsonb(expenses)||jsonb_build_object('total_collected',online_collected+cod_collected,'net_balance',online_collected+cod_collected-total_expenses,'expected_balance',online_collected+cod_collected+pending_cod-total_expenses,'registered_users',(SELECT count(*) FROM public.profiles),'active_customers',(SELECT count(*) FROM public.profiles p WHERE EXISTS(SELECT 1 FROM live o WHERE o.user_id=p.id))) INTO result FROM totals CROSS JOIN expenses;
+ RETURN result;
+END $$;

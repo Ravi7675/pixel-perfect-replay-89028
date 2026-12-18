@@ -113,6 +113,27 @@
       "when": 1797573891707,
       "tag": "0015_admin_customer_directory",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797574535854,
+      "tag": "0016_admin_business_ledger",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797574577886,
+      "tag": "0017_business_expected_cod_balance",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797574848265,
+      "tag": "0018_count_verified_online_receipts",
+      "breakpoints": true
     }
   ]
 }

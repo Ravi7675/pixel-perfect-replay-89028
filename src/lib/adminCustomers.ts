@@ -10,6 +10,7 @@ const customerSchema = z.object({
   joined_at: z.string(),
   preferred_language: z.string(),
   order_count: z.number(),
+  total_spent: z.number().optional(),
   addresses: z.array(
     z.object({ label: z.string(), area: z.string(), address: z.string(), landmark: z.string() }),
   ),

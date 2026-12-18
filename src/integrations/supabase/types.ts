@@ -14,6 +14,45 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_expenses: {
+        Row: {
+          amount: number
+          category: string
+          created_at: string
+          created_by: string
+          description: string
+          expense_date: string
+          id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          category: string
+          created_at?: string
+          created_by?: string
+          description: string
+          expense_date?: string
+          id?: string
+        }
+        Update: {
+          amount?: number
+          category?: string
+          created_at?: string
+          created_by?: string
+          description?: string
+          expense_date?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admin_expenses_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       dishes: {
         Row: {
           created_at: string
@@ -411,11 +450,29 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string
       }
+      admin_business_orders: {
+        Args: { _after?: string; _customer?: string; _limit?: number }
+        Returns: Json
+      }
+      admin_business_summary: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       admin_customer_page: {
         Args: { _after?: string; _limit?: number }
         Returns: Json
       }
       buddy_address_key: { Args: { _address: string }; Returns: string }
+      business_order_collected: {
+        Args: {
+          _method: string
+          _payment_status: string
+          _provider_order: string
+          _provider_payment: string
+          _status: string
+        }
+        Returns: boolean
+      }
       cache_geocoding_result: {
         Args: { _key: string; _response: Json }
         Returns: undefined
@@ -454,6 +511,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_business_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       my_friday_reward: { Args: { _date: string }; Returns: boolean }
       my_tiffin_streak: { Args: Record<PropertyKey, never>; Returns: number }
       place_order: {

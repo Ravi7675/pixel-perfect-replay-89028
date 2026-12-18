@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { AdminCustomers } from "@/components/AdminCustomers";
+import { AdminBusinessDashboard } from "@/components/AdminBusinessDashboard";
 import { z } from "zod";
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -40,7 +40,10 @@ export const Route = createFileRoute("/_authenticated/admin")({
 function Admin() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
-  const tab = search.tab === "customers" || search.tab === "orders" ? search.tab : "kitchens";
+  const tab =
+    search.tab === "customers" || search.tab === "orders" || search.tab === "finances"
+      ? search.tab
+      : "kitchens";
   const after =
     search.after && z.string().uuid().safeParse(search.after).success ? search.after : null;
   const { user } = Route.useRouteContext();
@@ -133,19 +136,29 @@ function Admin() {
         <AdminPendingBadge />
       </div>
       <Tabs value={tab} onValueChange={(value) => void navigate({ search: { tab: value } })}>
-        <TabsList className="grid w-full grid-cols-3" aria-label="Admin sections">
+        <TabsList className="grid h-auto w-full grid-cols-2 gap-1" aria-label="Admin sections">
           <TabsTrigger value="kitchens">Kitchens</TabsTrigger>
           <TabsTrigger value="orders">Orders</TabsTrigger>
-          <TabsTrigger value="customers">Customers</TabsTrigger>
+          <TabsTrigger value="customers" className="whitespace-normal text-xs">
+            Customers &amp; Order History
+          </TabsTrigger>
+          <TabsTrigger value="finances" className="whitespace-normal text-xs">
+            Revenue, Expenses &amp; Net Profit
+          </TabsTrigger>
         </TabsList>
-        <TabsContent value="customers">
-          <AdminCustomers
-            after={after}
-            onPage={(cursor) =>
-              void navigate({ search: { tab: "customers", ...(cursor ? { after: cursor } : {}) } })
-            }
-          />
-        </TabsContent>
+        {(tab === "customers" || tab === "finances") && (
+          <TabsContent value={tab}>
+            <AdminBusinessDashboard
+              mode={tab}
+              after={after}
+              onPage={(cursor) =>
+                void navigate({
+                  search: { tab: "customers", ...(cursor ? { after: cursor } : {}) },
+                })
+              }
+            />
+          </TabsContent>
+        )}
         <TabsContent value="kitchens" className="space-y-4">
           <Button
             type="button"

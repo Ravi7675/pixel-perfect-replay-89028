@@ -1,8 +1,10 @@
 # Current TiffinBlend updates
 
-## Admin customer directory
-- [x] Add authorized-admin-only paged customer reads and exact registered/ordering customer counts.
-- [x] Add Customers alongside Kitchens and Orders, with contacts, all saved addresses, language and join date.
-- [x] Verify full CSV downloads on mobile and desktop using the real admin account.
-- [x] Verify that a temporary non-admin account and anonymous callers cannot retrieve the directory.
-- [x] Pass all 175 regression tests and the latest build check.
+## Business management tabs
+- [x] Add strict admin financial aggregates, captured-payment accounting, full customer history and persisted expense records.
+- [x] Add Customers & Order History and Revenue, Expenses & Net Profit tabs with a single shared master CSV button.
+- [x] Include pending COD only in an explicitly expected balance; show confirmed collections and cash balance separately.
+- [x] Verify exact customer histories and complete CSV downloads from both tabs using the actual admin account on mobile and desktop.
+- [x] Verify expense persistence and balance changes, then remove the temporary test expense.
+- [x] Block non-admin/anonymous business reads and non-admin expense insertion; expense reads expose no unauthorized rows.
+- [x] Pass 182 regression tests, eight authenticated payment-evidence checks and the latest build check; fix the independent review's captured-payment finding.
