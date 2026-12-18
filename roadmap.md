@@ -1,5 +1,11 @@
 # Current TiffinBlend updates
 
+## Google sign-in on Vercel
+- [x] Find a supported external-host flow using the Cloud Auth SDK's documented broker URL setting.
+- [x] Keep email/password and existing preview sign-in unchanged; use the published broker only on the two production domains.
+- [x] Verify browser initiation on both simulated Vercel origins, real broker redirects to Google for both domains, email/password regression checks, all 199 tests, and a clean build check.
+- [ ] Verify Google consent and final session on the deployed Vercel app (requires deployment and the user's Google account).
+
 ## Business management tabs
 - [x] Add strict admin financial aggregates, captured-payment accounting, full customer history and persisted expense records.
 - [x] Add Customers & Order History and Revenue, Expenses & Net Profit tabs with a single shared master CSV button.

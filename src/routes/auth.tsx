@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable/index";
+import { signInWithGoogle } from "@/lib/googleAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -106,10 +106,17 @@ function AuthPage() {
   };
 
   const google = async () => {
-    const r = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
-    if (r.error) return void toast.error("Google sign-in failed");
-    if (r.redirected) return;
-    navigate({ to: "/account" });
+    setBusy(true);
+    try {
+      const r = await signInWithGoogle(window.location.origin);
+      if (r.error) return void toast.error("Google sign-in failed. Please try again.");
+      if ("redirected" in r && r.redirected) return;
+      navigate({ to: "/account" });
+    } catch {
+      toast.error("Could not contact Google sign-in. Please try again.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   if (sent) {
@@ -172,7 +179,7 @@ function AuthPage() {
         <Button type="submit" className="h-11 w-full font-bold" disabled={busy}>{busy ? "Please wait…" : method === "phone" ? challenge ? "Verify & Continue" : "Send OTP" : mode === "signin" ? "Sign in" : "Sign up"}</Button>
       </form>
       <div className="my-4 text-center text-xs text-muted-foreground">or</div>
-      <Button type="button" variant="outline" onClick={google} className="h-11 w-full">
+      <Button type="button" variant="outline" onClick={google} disabled={busy} className="h-11 w-full">
         <GoogleLogo /> Continue with Google
       </Button>
       <Button variant="link" className="mt-6 w-full text-center text-sm font-semibold text-primary" disabled={busy} onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setChallenge(null); setOtp(""); }}>
