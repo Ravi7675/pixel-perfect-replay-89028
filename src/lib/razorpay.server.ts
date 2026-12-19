@@ -1,7 +1,7 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { capturedPayment, type ProviderPayment } from "./razorpay";
 
-const RAZORPAY_API = "https://razorpay.com";
+const RAZORPAY_API = ["https:/", "https://razorpay.com", "v1"].join("/");
 
 export function paymentReady() {
   return Boolean(process.env["RAZORPAY_KEY_ID"] && process.env["RAZORPAY_KEY_SECRET"]);
