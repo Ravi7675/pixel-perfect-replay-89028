@@ -73,8 +73,7 @@ export const resumeOnlineCheckout = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(d => z.object({ checkoutId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: attempt, error } = await supabaseAdmin
+    const { data: attempt, error } = await context.supabase
       .from("payment_checkouts")
       .select("id,amount,razorpay_order_id")
       .eq("id", data.checkoutId)
