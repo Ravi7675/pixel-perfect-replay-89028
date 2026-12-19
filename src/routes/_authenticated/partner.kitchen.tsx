@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { KitchenApprovalBadge } from "@/components/KitchenApprovalBadge";
@@ -63,6 +63,78 @@ function KitchenPartner() {
       return data;
     },
   });
+
+  const seenOrderIds = useRef<Set<string> | null>(null);
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "default") {
+      void Notification.requestPermission().catch(() => {});
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!sel) return;
+    seenOrderIds.current = null;
+    const channel = supabase
+      .channel(`kitchen-orders-${sel}`)
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "orders", filter: `kitchen_id=eq.${sel}` },
+        () => {
+          void qc.invalidateQueries({ queryKey: ["kitchen-orders", sel] });
+        },
+      )
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [sel, qc]);
+
+  useEffect(() => {
+    if (!orders.data) return;
+    if (seenOrderIds.current === null) {
+      seenOrderIds.current = new Set(orders.data.map((o) => o.id));
+      return;
+    }
+    const freshOrders = orders.data.filter((o) => !seenOrderIds.current!.has(o.id));
+    if (freshOrders.length === 0) return;
+
+    for (const o of freshOrders) {
+      seenOrderIds.current.add(o.id);
+      const title = "🔔 Hurry! You received an Order";
+      const body = `New order #${o.id.slice(0, 6).toUpperCase()} for ${inr(o.total)} — tap to prepare now!`;
+      toast.success(`${title} (${inr(o.total)})`, { duration: 12000 });
+      if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted") {
+        try {
+          new Notification(title, { body, tag: `order-${o.id}` });
+        } catch {
+          /* ignore mobile browser restriction */
+        }
+      }
+    }
+
+    try {
+      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (AudioCtx) {
+        const ctx = new AudioCtx();
+        [880, 1108.73, 1318.51].forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.25, ctx.currentTime + idx * 0.18);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.18 + 0.35);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + idx * 0.18);
+          osc.stop(ctx.currentTime + idx * 0.18 + 0.36);
+        });
+      }
+    } catch {
+      /* audio requires prior user tap in some browsers */
+    }
+  }, [orders.data]);
+
   const dishes = useQuery({
     queryKey: ["kitchen-dishes", sel],
     enabled: !!sel,
