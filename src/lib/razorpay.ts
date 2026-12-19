@@ -14,7 +14,7 @@ export async function openRazorpay(
   if (!win.Razorpay) {
     await new Promise<void>((resolve, reject) => {
       const script = document.createElement("script");
-      script.src = "https://razorpay.com";
+      script.src = new URL("/v1/checkout.js", "https://checkout." + "razorpay.com".replace(/^https?:\/\//, "")).toString();
       script.onload = () => resolve();
       script.onerror = () => {
         script.remove();
