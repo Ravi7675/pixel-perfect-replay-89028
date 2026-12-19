@@ -3,7 +3,7 @@ import { buddyBill } from "@/lib/homestyle";
 import { indiaDate } from "@/lib/deliverySchedule";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { beginOnlineCheckout, confirmOnlineCheckout, razorpayStatus, resumeOnlineCheckout } from "@/lib/razorpay.functions";
+import { beginOnlineCheckout, confirmOnlineCheckout, razorpayStatus } from "@/lib/razorpay.functions";
 import { openRazorpay } from "@/lib/razorpay";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -43,7 +43,6 @@ function Checkout() {
   }, [customerPlace, addressEdited]);
   const beginPayment = useServerFn(beginOnlineCheckout);
   const confirmPayment = useServerFn(confirmOnlineCheckout);
-  const resumePayment = useServerFn(resumeOnlineCheckout);
   const checkPaymentStatus = useServerFn(razorpayStatus);
   const paymentStatus = useQuery({ queryKey: ["razorpay-ready", user.id], queryFn: () => checkPaymentStatus() });
   const [retryCheckout, setRetryCheckout] = useState<string | null>(null);
@@ -150,11 +149,14 @@ function Checkout() {
       ...(scheduled ? { _scheduled_date: date, _scheduled_time: time } : {}),
     };
     if (payment === "razorpay") {
-            const attempt = await beginPayment({ data: input });
-      setRetryCheckout(attempt.checkoutId);
-      const orderId = await openRazorpay(attempt, async () => (await confirmPayment({ data: { checkoutId: attempt.checkoutId } })).orderId);
-      
-    }      if (!orderId) { toast.info("Payment not confirmed. Your cart is safe; no customer order was created."); return; }
+      const existing = retryCheckout ? await confirmPayment({ data: { checkoutId: retryCheckout } }) : null;
+      let orderId = existing?.orderId ?? null;
+      if (!orderId) {
+        const attempt = await beginPayment({ data: input });
+        setRetryCheckout(attempt.checkoutId);
+        orderId = await openRazorpay(attempt, async () => (await confirmPayment({ data: { checkoutId: attempt.checkoutId } })).orderId);
+      }
+      if (!orderId) { toast.info("Payment not confirmed. Your cart is safe; no customer order was created."); return; }
       clear();
       navigate({ to: "/order-success/$id", params: { id: orderId }, replace: true });
       return;
@@ -242,7 +244,7 @@ function Checkout() {
         {payment === "cod" && <p className="mt-3 text-xs font-semibold text-primary">Pay via UPI to skip the ₹10 COD fee!</p>}
       </section>
 
-      {retryCheckout && <section className="rounded-xl border p-3 text-sm"><p>Your previous checkout is saved. Retrying online payment uses its original items, delivery choices and total.</p><Button variant="outline" className="mt-2" disabled={busy} onClick={async () => {
+      {retryCheckout && <section className="rounded-xl border p-3 text-sm"><p>Your previous checkout is saved. If that payment went through, retrying confirmation will complete it. Otherwise, paying again charges your current cart total.</p><Button variant="outline" className="mt-2" disabled={busy} onClick={async () => {
         setBusy(true);
         try { const result = await confirmPayment({ data: { checkoutId: retryCheckout } }); if (result.orderId) { clear(); navigate({ to: "/order-success/$id", params: { id: result.orderId }, replace: true }); } else toast.info("Payment has not been confirmed. No order was created."); }
         catch (error) { toast.error(error instanceof Error ? error.message : "Please retry confirmation"); } finally { setBusy(false); }
