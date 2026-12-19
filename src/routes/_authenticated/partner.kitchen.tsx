@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { KitchenApprovalBadge } from "@/components/KitchenApprovalBadge";
 import { useKitchenApproval } from "@/lib/useKitchenApproval";
@@ -181,6 +182,17 @@ function KitchenPartner() {
     if (error) return void toast.error(error.message);
     qc.invalidateQueries({ queryKey: ["kitchen-dishes", sel] });
   };
+
+  const deleteDish = async (id: string, name: string) => {
+    if (!window.confirm(`Delete "${name}" permanently from your menu?`)) return;
+    const { error } = await supabase.from("dishes").delete().eq("id", id);
+    if (error) {
+      return void toast.error("Cannot delete a dish linked to past orders—keep it toggled Out of Stock instead.");
+    }
+    toast.success(`"${name}" deleted`);
+    qc.invalidateQueries({ queryKey: ["kitchen-dishes", sel] });
+  };
+
   const addDish = async (e: React.FormEvent) => {
     e.preventDefault();
     const price = parseInt(nd.price, 10);
@@ -248,19 +260,22 @@ function KitchenPartner() {
         <TabsContent value="menu" className="space-y-3">
           {dishes.data?.map((d) => (
             <div key={d.id} className="space-y-2 rounded-xl border bg-card p-3">
-            <div className="grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-2">
-              <FoodImage src={d.image_url} alt={d.name} className="h-12 w-12 rounded-lg" />
-              <div className="flex min-w-0 items-center gap-2"><VegMark veg={d.is_veg} /><span className="truncate text-sm font-semibold">{d.name}</span></div>
-              <Input aria-label={`Price of ${d.name}`} type="number" defaultValue={d.price} className="h-8 w-20" onBlur={(e) => { const p = parseInt(e.target.value, 10); if (p > 0 && p !== d.price) updateDish(d.id, { price: p }); }} />
-              <Switch checked={d.in_stock} onCheckedChange={(v) => updateDish(d.id, { in_stock: v })} aria-label={`${d.name} in stock`} />
-            </div>
-            <div className="flex gap-2">
-              <Input key={d.image_url ?? ""} aria-label={`Photo link for ${d.name}`} placeholder="Paste photo link" defaultValue={d.image_url ?? ""} className="h-8 text-xs" onBlur={(e) => { const v = e.target.value.trim() || null; if (v !== d.image_url) updateDish(d.id, { image_url: v }); }} />
-              <label className="flex h-8 shrink-0 cursor-pointer items-center rounded-md border px-3 text-xs font-semibold">
-                {uploading === d.id ? "Uploading…" : "Upload"}
-                <input type="file" accept="image/*" className="sr-only" onChange={(e) => upload(e.target.files?.[0], d.id, (url) => updateDish(d.id, { image_url: url }))} />
-              </label>
-            </div>
+              <div className="grid grid-cols-[auto_minmax(0,1fr)_auto_auto_auto] items-center gap-2">
+                <FoodImage src={d.image_url} alt={d.name} className="h-12 w-12 rounded-lg" />
+                <div className="flex min-w-0 items-center gap-2"><VegMark veg={d.is_veg} /><span className="truncate text-sm font-semibold">{d.name}</span></div>
+                <Input aria-label={`Price of ${d.name}`} type="number" defaultValue={d.price} className="h-8 w-20" onBlur={(e) => { const p = parseInt(e.target.value, 10); if (p > 0 && p !== d.price) updateDish(d.id, { price: p }); }} />
+                <Switch checked={d.in_stock} onCheckedChange={(v) => updateDish(d.id, { in_stock: v })} aria-label={`${d.name} in stock`} />
+                <button type="button" aria-label={`Delete ${d.name}`} onClick={() => deleteDish(d.id, d.name)} className="p-1 text-destructive hover:opacity-80">
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="flex gap-2">
+                <Input key={d.image_url ?? ""} aria-label={`Photo link for ${d.name}`} placeholder="Paste photo link" defaultValue={d.image_url ?? ""} className="h-8 text-xs" onBlur={(e) => { const v = e.target.value.trim() || null; if (v !== d.image_url) updateDish(d.id, { image_url: v }); }} />
+                <label className="flex h-8 shrink-0 cursor-pointer items-center rounded-md border px-3 text-xs font-semibold">
+                  {uploading === d.id ? "Uploading…" : "Upload"}
+                  <input type="file" accept="image/*" className="sr-only" onChange={(e) => upload(e.target.files?.[0], d.id, (url) => updateDish(d.id, { image_url: url }))} />
+                </label>
+              </div>
             </div>
           ))}
           <form onSubmit={addDish} className="space-y-2 rounded-2xl border bg-card p-4">
@@ -295,3 +310,11 @@ function KitchenPartner() {
     </div>
   );
 }
+
+
+
+
+
+
+
+      
