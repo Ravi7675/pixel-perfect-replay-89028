@@ -13,16 +13,44 @@ import { LANGUAGES } from "@/lib/mealLanguages";
 import { SupportChatDialog } from "@/components/SupportChat";
 
 export const Route = createFileRoute("/_authenticated/account")({
-  head: () => ({ meta: [{ title: "Account — TiffinBlend" }, { name: "description", content: "Manage your TiffinBlend profile, addresses and orders." }, { property: "og:title", content: "Account — TiffinBlend" }, { property: "og:description", content: "Manage your TiffinBlend profile, addresses and orders." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({
+    meta: [
+      { title: "Account — TiffinBlend" },
+      { name: "description", content: "Manage your TiffinBlend profile, addresses and orders." },
+      { property: "og:title", content: "Account — TiffinBlend" },
+      { property: "og:description", content: "Manage your TiffinBlend profile, addresses and orders." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
   component: Account,
 });
 
-function Row({ to, icon, label, sub, badge }: { to: "/doorsteps" | "/orders" | "/partner/register" | "/partner/kitchen" | "/partner/delivery" | "/admin"; icon: React.ReactNode; label: string; sub?: string; badge?: React.ReactNode }) {
+function Row({
+  to,
+  icon,
+  label,
+  sub,
+  badge,
+}: {
+  to: "/doorsteps" | "/orders" | "/partner/register" | "/partner/kitchen" | "/partner/delivery" | "/admin";
+  icon: React.ReactNode;
+  label: string;
+  sub?: string;
+  badge?: React.ReactNode;
+}) {
   return (
     <Link to={to} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3.5">
       <span className="text-primary">{icon}</span>
-      <span className="min-w-0"><span className="block text-sm font-semibold">{label}</span>{sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}</span>
-      <span className="flex items-center gap-2">{badge}<ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" /></span>
+      <span className="min-w-0">
+        <span className="block text-sm font-semibold">{label}</span>
+        {sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}
+      </span>
+      <span className="flex items-center gap-2">
+        {badge}
+        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+      </span>
     </Link>
   );
 }
@@ -49,7 +77,7 @@ function Account() {
   };
 
   const deleteAccount = async () => {
-    const confirmed = window.prompt('Type DELETE to permanently delete your TiffinBlend account and saved addresses:');
+    const confirmed = window.prompt("Type DELETE to permanently delete your TiffinBlend account and saved addresses:");
     if (confirmed !== "DELETE") {
       if (confirmed !== null) toast.error("Type DELETE in capital letters to confirm.");
       return;
@@ -80,14 +108,20 @@ function Account() {
       <div className="divide-y rounded-2xl border bg-card">
         <button type="button" onClick={openPicker} className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3.5 text-left">
           <Languages className="h-5 w-5 text-primary" aria-hidden="true" />
-          <span><span className="block text-sm font-semibold">Preferred Language</span><span className="block text-xs text-muted-foreground">{LANGUAGES.find(option => option.code === language)?.label}</span></span>
+          <span>
+            <span className="block text-sm font-semibold">Preferred Language</span>
+            <span className="block text-xs text-muted-foreground">{LANGUAGES.find((option) => option.code === language)?.label}</span>
+          </span>
           <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
         </button>
         <Row to="/orders" icon={<ReceiptText className="h-5 w-5" />} label="My Orders" />
         <Row to="/doorsteps" icon={<MapPin className="h-5 w-5" />} label="Saved Doorsteps" sub="Home, Work/PG, Other" />
         <button type="button" onClick={() => setSupportOpen(true)} className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3.5 text-left">
           <Headset className="h-5 w-5 text-primary" aria-hidden="true" />
-          <span className="min-w-0"><span className="block text-sm font-semibold">TiffinBlend AI Help &amp; Support</span><span className="block truncate text-xs text-muted-foreground">Instant answers &amp; WhatsApp support</span></span>
+          <span className="min-w-0">
+            <span className="block text-sm font-semibold">TiffinBlend AI Help &amp; Support</span>
+            <span className="block truncate text-xs text-muted-foreground">Instant answers &amp; WhatsApp support</span>
+          </span>
           <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         </button>
       </div>
@@ -98,9 +132,17 @@ function Account() {
         <Row to="/partner/delivery" icon={<Bike className="h-5 w-5" />} label="Delivery Partner View" />
         {isAdmin && <Row to="/admin" icon={<Shield className="h-5 w-5" />} label="Admin Overview" badge={<AdminPendingBadge />} />}
       </div>
-      <Button variant="outline" className="w-full text-destructive" onClick={signOut}><LogOut className="h-4 w-4" /> Log Out</Button>
-      <Button variant="ghost" className="w-full text-xs text-destructive hover:bg-destructive/10" disabled={deleting} onClick={deleteAccount}><Trash2 className="mr-1.5 h-3.5 w-3.5" /> {deleting ? "Deleting Account..." : "Delete Account"}</Button>
-      <SupportChatDialog open={supportOpen} onOpenChange={setSupportOpen} customerName={profile.data?.full_name || (typeof user.user_metadata["full_name"] === "string" ? user.user_metadata["full_name"] : "Customer")} />
+      <Button variant="outline" className="w-full text-destructive" onClick={signOut}>
+        <LogOut className="h-4 w-4" /> Log Out
+      </Button>
+      <Button variant="ghost" className="w-full text-xs text-destructive hover:bg-destructive/10" disabled={deleting} onClick={deleteAccount}>
+        <Trash2 className="mr-1.5 h-3.5 w-3.5" /> {deleting ? "Deleting Account..." : "Delete Account"}
+      </Button>
+      <SupportChatDialog
+        open={supportOpen}
+        onOpenChange={setSupportOpen}
+        customerName={profile.data?.full_name || (typeof user.user_metadata["full_name"] === "string" ? user.user_metadata["full_name"] : "Customer")}
+      />
     </div>
   );
 }
