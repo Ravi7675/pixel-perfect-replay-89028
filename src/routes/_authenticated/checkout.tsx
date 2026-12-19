@@ -150,14 +150,11 @@ function Checkout() {
       ...(scheduled ? { _scheduled_date: date, _scheduled_time: time } : {}),
     };
     if (payment === "razorpay") {
-      const existing = retryCheckout ? await confirmPayment({ data: { checkoutId: retryCheckout } }) : null;
-      let orderId = existing?.orderId ?? null;
-      if (!orderId) {
-        const attempt = retryCheckout ? await resumePayment({ data: { checkoutId: retryCheckout } }) : await beginPayment({ data: input });
-        setRetryCheckout(attempt.checkoutId);
-        orderId = await openRazorpay(attempt, async () => (await confirmPayment({ data: { checkoutId: attempt.checkoutId } })).orderId);
-      }
-      if (!orderId) { toast.info("Payment not confirmed. Your cart is safe; no customer order was created."); return; }
+            const attempt = await beginPayment({ data: input });
+      setRetryCheckout(attempt.checkoutId);
+      const orderId = await openRazorpay(attempt, async () => (await confirmPayment({ data: { checkoutId: attempt.checkoutId } })).orderId);
+      
+    }      if (!orderId) { toast.info("Payment not confirmed. Your cart is safe; no customer order was created."); return; }
       clear();
       navigate({ to: "/order-success/$id", params: { id: orderId }, replace: true });
       return;
@@ -261,7 +258,7 @@ function Checkout() {
         <Link to="/doorsteps" className="shrink-0 rounded-md border border-primary px-3 py-2 text-sm font-semibold text-primary">+ Add Address</Link>
       </div>}
       <Button className="h-12 w-full text-base font-bold" disabled={busy || (payment === "razorpay" && !paymentStatus.data?.ready) || !!bill.couponError} onClick={place}>
-        {busy ? "Confirming order…" : payment === "razorpay" ? paymentStatus.data?.ready ? retryCheckout ? "Resume Saved Razorpay Checkout" : `Pay Securely · ${inr(bill.grandTotal)}` : "Online payments not set up yet" : `Place Order · ${inr(bill.grandTotal)}`}
+        {busy ? "Confirming order…" : payment === "razorpay" ? paymentStatus.data?.ready ? `Pay Securely · ${inr(bill.grandTotal)}` : "Online payments not set up yet" : `Place Order · ${inr(bill.grandTotal)}`}
       </Button>
     </div>
   );
