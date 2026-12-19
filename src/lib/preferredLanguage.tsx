@@ -15,129 +15,131 @@ const LanguageContext = createContext<{
 
 export const usePreferredLanguage = () => useContext(LanguageContext);
 
-const TE_EXACT: Record<string, string> = {
-  "Home": "హోమ్",
-  "Cart": "కార్ట్",
-  "Orders": "ఆర్డర్లు",
-  "My Orders": "నా ఆర్డర్లు",
-  "Account": "ఖాతా",
-  "Checkout": "చెకౌట్",
-  "Preferred Language": "ఇష్టమైన భాష",
-  "Saved Doorsteps": "సేవ్ చేసిన చిరునామాలు",
-  "Switch Role": "పాత్ర మార్చండి",
-  "Register Your Kitchen": "మీ వంటగదిని నమోదు చేయండి",
-  "Kitchen Partner View": "వంటగది భాగస్వామి వీక్షణ",
-  "Delivery Partner View": "డెలివరీ భాగస్వామి వీక్షణ",
-  "Admin Overview": "అడ్మిన్ అవలోకనం",
-  "Log Out": "లాగ్ అవుట్",
-  "Delete Account": "ఖాతా తొలగించండి",
-  "OPEN": "తెరిచి ఉంది",
-  "CLOSED": "మూసివేయబడింది",
-  "Pure Veg": "స్వచ్ఛమైన శాకాహారం",
-  "Non-Veg": "మాంసాహారం",
-  "Sick-Day Care": "అనారోగ్య ప్రత్యేక భోజనం",
-  "Top Rated 4.0+": "టాప్ రేటింగ్ 4.0+",
-  "Under ₹150": "₹150 లోపు",
-  "VEG MODE": "శాకాహార మోడ్",
-  "Add": "జోడించు",
-  "Add to Cart": "కార్ట్‌కు జోడించు",
-  "Proceed to Checkout": "చెకౌట్‌కు వెళ్ళండి",
-  "Deliver to Doorstep": "డెలివరీ చిరునామా",
-  "Delivery Schedule": "డెలివరీ సమయం",
-  "Deliver Now (30–40 mins)": "ఇప్పుడే డెలివరీ (30–40 నిమిషాలు)",
-  "Schedule for Later": "తర్వాత సమయానికి షెడ్యూల్ చేయండి",
-  "Payment": "చెల్లింపు",
-  "Pay via UPI / Card (Razorpay)": "UPI / కార్డ్ ద్వారా చెల్లించండి (Razorpay)",
-  "Cash on Delivery (COD)": "క్యాష్ ఆన్ డెలివరీ (COD)",
-  "Bill Details": "బిల్లు వివరాలు",
-  "Item Total": "వస్తువుల మొత్తం",
-  "Coupon Discount": "కూపన్ తగ్గింపు",
-  "Delivery Fee": "డెలివరీ ఛార్జీ",
-  "Platform Fee": "ప్లాట్‌ఫారమ్ ఛార్జీ",
-  "Grand Total": "మొత్తం చెల్లింపు",
-  "Your cart is empty.": "మీ కార్ట్ ఖాళీగా ఉంది.",
-  "Browse kitchens": "వంటగదులను చూడండి",
-  "South Indian": "దక్షిణ భారతీయ",
-  "North Indian": "ఉత్తర భారతీయ",
-  "Home-style, delivered.": "ఇంటి రుచి, నేరుగా మీ ఇంటికి.",
-  "TiffinBlend AI Help & Support": "TiffinBlend AI సహాయం & మద్దతు",
-  "Instant answers & WhatsApp support": "తక్షణ సమాధానాలు & WhatsApp మద్దతు",
-  "Choose delivery area": "డెలివరీ ప్రాంతాన్ని ఎంచుకోండి",
-  "Use Current GPS Location": "ప్రస్తుత GPS స్థానాన్ని ఉపయోగించండి",
-  "Search layout or town": "లేఅవుట్ లేదా పట్టణాన్ని వెతకండి",
-  "Today": "ఈరోజు",
-  "Tomorrow": "రేపు",
+const EXACT_TRANSLATIONS: Partial<Record<MealLanguage, Record<string, string>>> = {
+  te: {
+    "Home": "హోమ్",
+    "Cart": "కార్ట్",
+    "Orders": "ఆర్డర్లు",
+    "My Orders": "నా ఆర్డర్లు",
+    "Account": "ఖాతా",
+    "Checkout": "చెకౌట్",
+    "Preferred Language": "ఇష్టమైన భాష",
+    "Saved Doorsteps": "సేవ్ చేసిన చిరునామాలు",
+    "Switch Role": "పాత్ర మార్చండి",
+    "Log Out": "లాగ్ అవుట్",
+    "Delete Account": "ఖాతా తొలగించండి",
+    "OPEN": "తెరిచి ఉంది",
+    "CLOSED": "మూసివేయబడింది",
+    "Pure Veg": "స్వచ్ఛమైన శాకాహారం",
+    "Non-Veg": "మాంసాహారం",
+    "VEG MODE": "శాకాహార మోడ్",
+    "Add": "జోడించు",
+    "Add to Cart": "కార్ట్‌కు జోడించు",
+    "Proceed to Checkout": "చెకౌట్‌కు వెళ్ళండి",
+    "Bill Details": "బిల్లు వివరాలు",
+    "Grand Total": "మొత్తం చెల్లింపు",
+    "South Indian": "దక్షిణ భారతీయ",
+    "North Indian": "ఉత్తర భారతీయ",
+  },
+  kn: {
+    "Home": "ಮುಖಪುಟ",
+    "Cart": "ಕಾರ್ಟ್",
+    "Orders": "ಆರ್ಡರ್‌ಗಳು",
+    "My Orders": "ನನ್ನ ಆರ್ಡರ್‌ಗಳು",
+    "Account": "ಖಾತೆ",
+    "Checkout": "ಚೆಕ್‌ಔಟ್",
+    "Preferred Language": "ಆದ್ಯತೆಯ ಭಾಷೆ",
+    "Saved Doorsteps": "ಉಳಿಸಿದ ವಿಳಾಸಗಳು",
+    "Switch Role": "ಪಾತ್ರ ಬದಲಾಯಿಸಿ",
+    "Log Out": "ಲಾಗ್ ಔಟ್",
+    "Delete Account": "ಖಾತೆ ಅಳಿಸಿ",
+    "OPEN": "ತೆರೆದಿದೆ",
+    "CLOSED": "ಮುಚ್ಚಲಾಗಿದೆ",
+    "Pure Veg": "ಶುದ್ಧ ಸಸ್ಯಾಹಾರಿ",
+    "Non-Veg": "ಮಾಂಸಾಹಾರಿ",
+    "VEG MODE": "ಸಸ್ಯಾಹಾರಿ ಮೋಡ್",
+    "Add": "ಸೇರಿಸಿ",
+    "Add to Cart": "ಕಾರ್ಟ್‌ಗೆ ಸೇರಿಸಿ",
+    "Proceed to Checkout": "ಚೆಕ್‌ಔಟ್‌ಗೆ ಮುಂದುವರಿಯಿರಿ",
+    "Bill Details": "ಬಿಲ್ ವಿವರಗಳು",
+    "Grand Total": "ಒಟ್ಟು ಮೊತ್ತ",
+    "South Indian": "ದಕ್ಷಿಣ ಭಾರತೀಯ",
+    "North Indian": "ಉತ್ತರ ಭಾರತೀಯ",
+  },
+  hi: {
+    "Home": "होम",
+    "Cart": "कार्ट",
+    "Orders": "ऑर्डर",
+    "My Orders": "मेरे ऑर्डर",
+    "Account": "खाता",
+    "Checkout": "चेकआउट",
+    "Preferred Language": "पसंदीदा भाषा",
+    "Saved Doorsteps": "सहेजे गए पते",
+    "Switch Role": "भूमिका बदलें",
+    "Log Out": "लॉग आउट",
+    "Delete Account": "खाता हटाएं",
+    "OPEN": "खुला है",
+    "CLOSED": "बंद है",
+    "Pure Veg": "शुद्ध शाकाहारी",
+    "Non-Veg": "मांसाहारी",
+    "VEG MODE": "शाकाहारी मोड",
+    "Add": "जोड़ें",
+    "Add to Cart": "कार्ट में जोड़ें",
+    "Proceed to Checkout": "चेकआउट पर जाएं",
+    "Bill Details": "बिल विवरण",
+    "Grand Total": "कुल राशि",
+    "South Indian": "दक्षिण भारतीय",
+    "North Indian": "उत्तर भारतीय",
+  },
+  ta: {
+    "Home": "முகப்பு",
+    "Cart": "கார்ட்",
+    "Orders": "ஆர்டர்கள்",
+    "My Orders": "என் ஆர்டர்கள்",
+    "Account": "கணக்கு",
+    "Checkout": "செக்அவுட்",
+    "Preferred Language": "விருப்பமான மொழி",
+    "Saved Doorsteps": "சேமித்த முகவரிகள்",
+    "Log Out": "வெளியேறு",
+    "Delete Account": "கணக்கை நீக்கு",
+    "OPEN": "திறந்துள்ளது",
+    "CLOSED": "மூடப்பட்டுள்ளது",
+    "Pure Veg": "சுத்த சைவம்",
+    "Non-Veg": "அசைவம்",
+    "Add": "சேர்",
+    "Add to Cart": "கார்ட்டில் சேர்",
+    "Bill Details": "பில் விவரங்கள்",
+    "Grand Total": "மொத்த தொகை",
+  },
 };
 
-const TE_TERMS: Array<[RegExp, string]> = [
-  [/\bRavi's Kitchen\b/gi, "రవి వంటగది"],
-  [/\bKitchen\b/gi, "వంటగది"],
-  [/\bkitchens in\b/gi, "వంటగదులు -"],
-  [/\bMasala Dosa\b/gi, "మసాలా దోస"],
-  [/\bPlain Dosa\b/gi, "ప్లెయిన్ దోస"],
-  [/\bOnion Dosa\b/gi, "ఉల్లి దోస"],
-  [/\bRava Dosa\b/gi, "రవ్వ దోస"],
-  [/\bSet Dosa\b/gi, "సెట్ దోస"],
-  [/\bDosa\b/gi, "దోస"],
-  [/\bIdli Vada\b/gi, "ఇడ్లీ వడ"],
-  [/\bIdli\b/gi, "ఇడ్లీ"],
-  [/\bMedu Vada\b/gi, "మెదు వడ"],
-  [/\bVada\b/gi, "వడ"],
-  [/\bUpma\b/gi, "ఉప్మా"],
-  [/\bPongal\b/gi, "పొంగల్"],
-  [/\bPoori\b/gi, "పూరీ"],
-  [/\bChapati\b/gi, "చపాతీ"],
-  [/\bParotta\b/gi, "పరోటా"],
-  [/\bSouth Indian Thali\b/gi, "దక్షిణ భారతీయ భోజనం"],
-  [/\bMini Meals\b/gi, "మినీ భోజనం"],
-  [/\bFull Meals\b/gi, "పూర్తి భోజనం"],
-  [/\bMeals\b/gi, "భోజనం"],
-  [/\bThali\b/gi, "భోజనం"],
-  [/\bCurd Rice\b/gi, "పెరుగు అన్నం"],
-  [/\bLemon Rice\b/gi, "నిమ్మకాయ పులిహోర"],
-  [/\bPulihora\b/gi, "పులిహోర"],
-  [/\bBiryani\b/gi, "బిర్యానీ"],
-  [/\bSambar\b/gi, "సాంబార్"],
-  [/\bChutney\b/gi, "చట్నీ"],
-  [/\bFilter Coffee\b/gi, "ఫిల్టర్ కాఫీ"],
-  [/\bTea\b/gi, "టీ"],
-  [/\bButtermilk\b/gi, "మజ్జిగ"],
-  [/\bPay Securely\b/gi, "సురక్షితంగా చెల్లించండి"],
-  [/\bPlace Order\b/gi, "ఆర్డర్ చేయండి"],
-  [/\bmins\b/gi, "నిమిషాలు"],
-  [/\bMarathahalli\b/gi, "మారతహళ్లి"],
-  [/\bWhitefield\b/gi, "వైట్‌ఫీల్డ్"],
-  [/\bBengaluru\b/gi, "బెంగళూరు"],
-];
-
-const translateCache = new Map<string, string>();
+const translateCaches = new Map<MealLanguage, Map<string, string>>();
 const originalTextMap = new WeakMap<Text, string>();
 
-function translateLocal(text: string): string {
-  const trimmed = text.trim();
-  if (!trimmed) return text;
-  if (TE_EXACT[trimmed]) return text.replace(trimmed, TE_EXACT[trimmed]);
-  let result = trimmed;
-  for (const [pattern, replacement] of TE_TERMS) {
-    result = result.replace(pattern, replacement);
+function getCache(lang: MealLanguage): Map<string, string> {
+  let cache = translateCaches.get(lang);
+  if (!cache) {
+    cache = new Map<string, string>();
+    translateCaches.set(lang, cache);
   }
-  return result !== trimmed ? text.replace(trimmed, result) : text;
+  return cache;
 }
 
-async function fetchTeluguTranslation(text: string): Promise<string> {
+async function fetchTranslation(text: string, targetLang: MealLanguage): Promise<string> {
   const trimmed = text.trim();
-  if (translateCache.has(trimmed)) return translateCache.get(trimmed)!;
+  const cache = getCache(targetLang);
+  if (cache.has(trimmed)) return cache.get(trimmed)!;
   const gtxUrl = new URL("/translate_a/single", "https://translate." + "googleapis.com".replace(/^https?:\/\//, ""));
   gtxUrl.searchParams.set("client", "gtx");
   gtxUrl.searchParams.set("sl", "en");
-  gtxUrl.searchParams.set("tl", "te");
+  gtxUrl.searchParams.set("tl", targetLang);
   gtxUrl.searchParams.set("dt", "t");
   gtxUrl.searchParams.set("q", trimmed);
   const res = await fetch(gtxUrl.toString());
   if (!res.ok) return trimmed;
   const data = (await res.json()) as unknown[][][];
   const translated = (data?.[0] ?? []).map((part) => (typeof part?.[0] === "string" ? part[0] : "")).join("").trim();
-  if (translated) translateCache.set(trimmed, translated);
+  if (translated) cache.set(trimmed, translated);
   return translated || trimmed;
 }
 
@@ -153,16 +155,18 @@ export function PreferredLanguageProvider({ children }: { children: ReactNode })
 
   useEffect(() => {
     document.documentElement.lang = language;
-    const isTelugu = language === "te";
+    const isEnglish = language === "en";
     const pendingNodes = new Set<Text>();
     let flushTimer: number | null = null;
+    const exactDict = EXACT_TRANSLATIONS[language] ?? {};
+    const cache = getCache(language);
 
     const processNode = (node: Text) => {
       const parentTag = node.parentElement?.tagName;
       if (!parentTag || parentTag === "SCRIPT" || parentTag === "STYLE" || parentTag === "TEXTAREA" || parentTag === "INPUT") return;
       if (node.parentElement?.closest("[data-no-translate]")) return;
 
-      if (!isTelugu) {
+      if (isEnglish) {
         const orig = originalTextMap.get(node);
         if (orig !== undefined && node.nodeValue !== orig) node.nodeValue = orig;
         return;
@@ -174,15 +178,15 @@ export function PreferredLanguageProvider({ children }: { children: ReactNode })
       const source = originalTextMap.get(node) ?? "";
       const trimmed = source.trim();
       if (!trimmed || /^[₹0-9\s.,:+/()-]+$/.test(trimmed)) return;
-      if (/[\u0C00-\u0C7F]/.test(trimmed)) return;
+      if (/[\u0900-\u0D7F]/.test(trimmed)) return;
 
-      const local = translateLocal(source);
-      if (local !== source) {
-        if (node.nodeValue !== local) node.nodeValue = local;
+      if (exactDict[trimmed]) {
+        const updated = source.replace(trimmed, exactDict[trimmed]);
+        if (node.nodeValue !== updated) node.nodeValue = updated;
         return;
       }
 
-      const cached = translateCache.get(trimmed);
+      const cached = cache.get(trimmed);
       if (cached) {
         const updated = source.replace(trimmed, cached);
         if (node.nodeValue !== updated) node.nodeValue = updated;
@@ -200,8 +204,8 @@ export function PreferredLanguageProvider({ children }: { children: ReactNode })
               const orig = originalTextMap.get(textNode) ?? "";
               const clean = orig.trim();
               if (!clean) continue;
-              void fetchTeluguTranslation(clean).then((translated) => {
-                if (document.documentElement.lang === "te" && textNode.isConnected) {
+              void fetchTranslation(clean, language).then((translated) => {
+                if (document.documentElement.lang === language && textNode.isConnected) {
                   textNode.nodeValue = orig.replace(clean, translated);
                 }
               }).catch(() => {});
@@ -265,7 +269,6 @@ export function PreferredLanguageProvider({ children }: { children: ReactNode })
       });
     }
   }, [user, ready, metadataLanguage]);
-
   const save = async (selected: MealLanguage) => {
     if (!user || saving) return;
     const userId = user.id;
@@ -311,7 +314,7 @@ export function PreferredLanguageProvider({ children }: { children: ReactNode })
         <DialogContent className="w-[calc(100%-2rem)] max-w-sm rounded-2xl">
           <DialogTitle>Choose your preferred language</DialogTitle>
           <DialogDescription>Feel at home with meal greetings and alerts in your language. You can change this anytime in Account.</DialogDescription>
-          <div className="grid gap-2" aria-label="Preferred language choices">
+          <div className="grid gap-2" data-no-translate="true" aria-label="Preferred language choices">
             {LANGUAGES.map(option => (
               <Button type="button" key={option.code} variant="outline" disabled={saving} onClick={() => void save(option.code)} className="h-auto min-h-12 justify-between py-3">
                 <span lang={option.code}>{option.label}</span>{language === option.code && <span aria-hidden="true" className="text-primary">✓</span>}
@@ -326,3 +329,4 @@ export function PreferredLanguageProvider({ children }: { children: ReactNode })
     </LanguageContext.Provider>
   );
 }
+
