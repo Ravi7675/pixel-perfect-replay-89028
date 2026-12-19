@@ -72,14 +72,6 @@ export const confirmOnlineCheckout = createServerFn({ method: "POST" })
 export const resumeOnlineCheckout = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(d => z.object({ checkoutId: z.string().uuid() }).parse(d))
-  .handler(async ({ data, context }) => {
-    const { data: attempt, error } = await context.supabase
-      .from("payment_checkouts")
-      .select("id,amount,razorpay_order_id")
-      .eq("id", data.checkoutId)
-      .eq("user_id", context.userId)
-      .single();
-    if (error || !attempt?.razorpay_order_id) throw new Error("Checkout not found");
-    const keyId = process.env["RAZORPAY_KEY_ID"] || process.env["VITE_RAZORPAY_KEY_ID"]!;
-    return { checkoutId: attempt.id, providerOrderId: attempt.razorpay_order_id, amount: attempt.amount, keyId };
+  .handler(async () => {
+    throw new Error("Previous unpaid session expired. Please click Pay & Place Order for your current cart.");
   });
