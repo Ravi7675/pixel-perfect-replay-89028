@@ -31,8 +31,9 @@ export async function razorpay<T>(path: string, body?: unknown): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-export async function confirmCheckout(checkoutId: string, userId?: string): Promise<string | null> {
-  const { data: attempt, error } = await supabaseAdmin.from("payment_checkouts").select("*").eq("id", checkoutId).maybeSingle();
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function confirmCheckout(checkoutId: string, userId?: string, db: any = supabaseAdmin): Promise<string | null> {
+  const { data: attempt, error } = await db.from("payment_checkouts").select("*").eq("id", checkoutId).maybeSingle();
   if (error) throw new Error("Could not retrieve your checkout. Please retry confirmation.");
   if (!attempt || (userId && attempt.user_id !== userId)) throw new Error("Checkout not found");
   if (attempt.order_id) return attempt.order_id;
@@ -49,7 +50,7 @@ export async function confirmCheckout(checkoutId: string, userId?: string): Prom
     }
   }
   if (!payment) return null;
-  const { data: orderId, error: saveError } = await supabaseAdmin.rpc("complete_online_checkout", {
+  const { data: orderId, error: saveError } = await db.rpc("complete_online_checkout", {
     _checkout_id: checkoutId,
     _payment_id: payment.id,
     _amount: attempt.amount,
